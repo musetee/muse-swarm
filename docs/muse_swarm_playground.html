@@ -1,0 +1,2539 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>muse-swarm · Interactive Swarm Quota Routing Playground</title>
+<style>
+  :root {
+    --bg: #0b1120;
+    --bg-2: #0f172a;
+    --panel: #111b30;
+    --panel-2: #17233d;
+    --border: #253556;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --dim: #64748b;
+    --accent: #38bdf8;
+    --gold: #f59e0b;
+    --green: #10b981;
+    --purple: #a78bfa;
+    --red: #f43f5e;
+    --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+    --canvas-bg: #080e1c;
+    --svg-node-bg: #13203a;
+    --svg-text: #f1f5f9;
+    --svg-sub: #94a3b8;
+    --svg-edge: #334a73;
+  }
+  [data-theme="light"] {
+    --bg: #f1f5f9;
+    --bg-2: #e2e8f0;
+    --panel: #ffffff;
+    --panel-2: #f8fafc;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #475569;
+    --dim: #64748b;
+    --accent: #0284c7;
+    --gold: #d97706;
+    --green: #059669;
+    --purple: #7c3aed;
+    --red: #e11d48;
+    --shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    --canvas-bg: #0c1426;
+    --svg-node-bg: #ffffff;
+    --svg-text: #0f172a;
+    --svg-sub: #475569;
+    --svg-edge: #94a3b8;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+  code, .mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  /* Top Deck Navigation Bar */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 20px;
+    background: color-mix(in srgb, var(--panel) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+  .brand-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(56, 189, 248, 0.14);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+  }
+  .nav-tabs {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .nav-tab {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--muted);
+    padding: 6px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .nav-tab:hover { color: var(--text); border-color: var(--accent); }
+  .nav-tab.active {
+    background: var(--accent);
+    color: #082f49;
+    border-color: var(--accent);
+    box-shadow: 0 4px 14px rgba(56, 189, 248, 0.3);
+  }
+  [data-theme="light"] .nav-tab.active { color: #ffffff; }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    padding: 6px 10px;
+    border-radius: 9px;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .icon-btn.on {
+    border-color: var(--gold);
+    background: rgba(245, 158, 11, 0.16);
+    color: var(--gold);
+  }
+
+  /* 16:9 Deck Stage */
+  .deck {
+    max-width: 1380px;
+    margin: 0 auto;
+    padding: 16px 20px 32px;
+  }
+  .slide {
+    display: none;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px 22px 20px;
+    box-shadow: var(--shadow);
+    min-height: calc(100vh - 96px);
+    flex-direction: column;
+    gap: 14px;
+  }
+  .slide.active { display: flex; }
+  body.scroll-mode .slide {
+    display: flex;
+    min-height: auto;
+    margin-bottom: 22px;
+  }
+
+  .slide-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .slide-title {
+    font-size: 19.5px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .slide-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 800;
+    background: rgba(56, 189, 248, 0.16);
+    color: var(--accent);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    flex-shrink: 0;
+  }
+  .slide-sub {
+    font-size: 13px;
+    color: var(--muted);
+  }
+
+  /* Slide 0: Hive Overview Intro */
+  .intro-hero {
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.12), rgba(56, 189, 248, 0.1));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .intro-hero p {
+    font-size: 13.8px;
+    color: var(--text);
+    max-width: 840px;
+    line-height: 1.58;
+  }
+  .hive-stage {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .hive-caption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 13px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .role-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .role-card {
+    background: var(--panel-2);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+  }
+  .role-card:hover, .role-card.active {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+    box-shadow: 0 6px 18px rgba(56, 189, 248, 0.14);
+  }
+  .role-card h4 {
+    font-size: 13px;
+    font-weight: 800;
+    margin-bottom: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+  .role-card p {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+  .jump-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .jump-card {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 10px 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .jump-card:hover {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .jump-card strong { font-size: 13px; display: block; margin-bottom: 2px; }
+  .jump-card span { font-size: 11.5px; color: var(--muted); }
+  .jump-arrow { font-size: 16px; color: var(--accent); font-weight: 800; }
+
+  /* Intuition Strip (3 concise cards) */
+  .intuition-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .int-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 13px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+    transition: border-color 0.15s ease, transform 0.15s ease;
+  }
+  .int-card.hi {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+  .int-ico { font-size: 18px; line-height: 1.2; flex-shrink: 0; }
+  .int-card h4 { font-size: 13px; font-weight: 750; margin-bottom: 2px; }
+  .int-card p { font-size: 12px; color: var(--muted); line-height: 1.4; }
+
+  /* Interactive Formula Mixer Strip */
+  .formula-bar {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(167, 139, 250, 0.08));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .f-op {
+    display: flex;
+    align-items: center;
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--muted);
+    padding: 0 2px;
+    user-select: none;
+  }
+  .f-block {
+    flex: 1 1 215px;
+    max-width: 295px;
+    background: var(--panel);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 9px 12px;
+    cursor: pointer;
+    transition: all 0.18s ease;
+  }
+  .f-block:hover, .f-block.hovered {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.14);
+  }
+  .f-block.muted {
+    border-color: var(--red);
+    background: rgba(244, 63, 94, 0.08);
+    opacity: 0.92;
+  }
+  .f-block-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 3px;
+  }
+  .f-label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+  .f-math {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--text);
+  }
+  .f-block.muted .f-math { text-decoration: line-through; color: var(--red); }
+  .f-hint { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+  .f-block.muted .f-hint { color: #fb7185; font-weight: 600; }
+  .mute-pill {
+    font-size: 11px;
+    font-weight: 750;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    background: rgba(16, 185, 129, 0.14);
+    color: var(--green);
+    cursor: pointer;
+    transition: all 0.15s ease;
+    white-space: nowrap;
+  }
+  .f-block.muted .mute-pill {
+    border-color: rgba(244, 63, 94, 0.55);
+    background: rgba(244, 63, 94, 0.18);
+    color: #fb7185;
+  }
+  .f-result {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 162px;
+    padding: 9px 14px;
+    border-radius: 12px;
+    background: rgba(16, 185, 129, 0.12);
+    border: 1.5px solid rgba(16, 185, 129, 0.45);
+  }
+  .f-result.warn {
+    background: rgba(244, 63, 94, 0.12);
+    border-color: rgba(244, 63, 94, 0.5);
+  }
+  .f-result .k { font-size: 11px; color: var(--muted); font-weight: 700; }
+  .f-result .v { font-size: 16px; font-weight: 850; color: var(--green); }
+  .f-result.warn .v { color: var(--red); }
+
+  /* Controls Row */
+  .ctrl-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+  .btn.active {
+    background: rgba(56, 189, 248, 0.16);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn.play {
+    background: var(--green);
+    border-color: var(--green);
+    color: #022c22;
+    font-weight: 800;
+    box-shadow: 0 4px 16px rgba(16, 185, 129, 0.32);
+  }
+  .btn.play:hover { filter: brightness(1.08); color: #022c22; }
+  .btn.play.running {
+    background: var(--gold);
+    border-color: var(--gold);
+    color: #451a03;
+    box-shadow: 0 4px 16px rgba(245, 158, 11, 0.35);
+  }
+
+  /* Canvas Stage */
+  .stage-wrap {
+    position: relative;
+    flex: 1;
+    min-height: 360px;
+    background: var(--canvas-bg);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  #formulaCanvas {
+    width: 100%;
+    height: 390px;
+    display: block;
+    touch-action: none;
+    cursor: default;
+  }
+  .stage-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 9px 14px;
+    background: rgba(15, 23, 42, 0.92);
+    border-top: 1px solid rgba(51, 65, 85, 0.7);
+    color: #cbd5e1;
+    font-size: 12.5px;
+  }
+  .sim-badges {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .metric-pill {
+    padding: 3px 9px;
+    border-radius: 8px;
+    background: rgba(30, 41, 59, 0.9);
+    border: 1px solid rgba(71, 85, 105, 0.7);
+    font-size: 12px;
+    font-weight: 650;
+  }
+  .metric-pill.good { border-color: rgba(16, 185, 129, 0.5); color: #6ee7b7; }
+  .metric-pill.bad { border-color: rgba(244, 63, 94, 0.55); color: #fda4af; }
+  .metric-pill.info { border-color: rgba(56, 189, 248, 0.5); color: #7dd3fc; }
+
+  /* Slide 2: Flowing SVG Architecture + Inspector */
+  .pipe-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.85fr) minmax(270px, 0.95fr);
+    gap: 14px;
+    flex: 1;
+    align-items: stretch;
+  }
+  .svg-card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    overflow: hidden;
+  }
+  .svg-scroll {
+    overflow-x: auto;
+    flex: 1;
+    display: flex;
+    align-items: center;
+  }
+  svg.flow-svg {
+    width: 100%;
+    min-width: 720px;
+    height: auto;
+    display: block;
+  }
+  .edge {
+    fill: none;
+    stroke: var(--svg-edge);
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    opacity: 0.4;
+    transition: opacity 0.25s ease, stroke 0.25s ease;
+  }
+  .edge.active {
+    opacity: 1;
+    stroke-width: 3;
+    stroke-dasharray: 7 7;
+    animation: dash 1.1s linear infinite;
+  }
+  .edge.ok { stroke: var(--green); }
+  .edge.cyan { stroke: var(--accent); }
+  .edge.warn { stroke: var(--gold); }
+  .edge.crit { stroke: var(--red); }
+  @keyframes dash { to { stroke-dashoffset: -28; } }
+
+  .node-g { cursor: pointer; transition: opacity 0.2s ease; }
+  .node-g rect.box {
+    fill: var(--svg-node-bg);
+    stroke: var(--border);
+    stroke-width: 1.6;
+    rx: 12;
+    transition: all 0.2s ease;
+  }
+  .node-g:hover rect.box { stroke: var(--accent); stroke-width: 2.2; }
+  .node-g.selected rect.box {
+    stroke: var(--accent);
+    stroke-width: 2.6;
+    filter: drop-shadow(0 0 11px rgba(56, 189, 248, 0.45));
+  }
+  .node-g.lit-ok rect.box {
+    stroke: var(--green);
+    stroke-width: 2.4;
+    filter: drop-shadow(0 0 10px rgba(16, 185, 129, 0.4));
+  }
+  .node-g.lit-warn rect.box {
+    stroke: var(--gold);
+    stroke-width: 2.4;
+    filter: drop-shadow(0 0 10px rgba(245, 158, 11, 0.4));
+  }
+  .node-g.lit-crit rect.box {
+    stroke: var(--red);
+    stroke-width: 2.6;
+    filter: drop-shadow(0 0 12px rgba(244, 63, 94, 0.5));
+  }
+
+  .verdict-strip {
+    padding: 10px 14px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    border: 1px solid var(--border);
+  }
+  .verdict-strip.ok { background: rgba(16, 185, 129, 0.14); border-color: rgba(16, 185, 129, 0.45); color: var(--green); }
+  .verdict-strip.warn { background: rgba(245, 158, 11, 0.14); border-color: rgba(245, 158, 11, 0.45); color: var(--gold); }
+  .verdict-strip.crit { background: rgba(244, 63, 94, 0.14); border-color: rgba(244, 63, 94, 0.5); color: var(--red); }
+
+  .inspector {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    font-weight: 750;
+    padding: 3px 8px;
+    border-radius: 999px;
+    width: fit-content;
+    white-space: nowrap;
+  }
+  .badge.blue { background: rgba(56, 189, 248, 0.14); color: var(--accent); border: 1px solid rgba(56, 189, 248, 0.35); }
+  .badge.green { background: rgba(16, 185, 129, 0.14); color: var(--green); border: 1px solid rgba(16, 185, 129, 0.35); }
+  .badge.purple { background: rgba(167, 139, 250, 0.14); color: var(--purple); border: 1px solid rgba(167, 139, 250, 0.35); }
+  .ins-title { font-size: 16px; font-weight: 800; }
+  .ins-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12.5px;
+  }
+  .ins-box .lbl {
+    font-size: 11px;
+    font-weight: 750;
+    color: var(--muted);
+    margin-bottom: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  .rank-mini { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+  .rank-row {
+    display: grid;
+    grid-template-columns: 116px 1fr 78px;
+    gap: 8px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .rank-bar-bg { height: 8px; border-radius: 999px; background: rgba(148, 163, 184, 0.18); overflow: hidden; }
+  .rank-bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+  /* Slide 3: Cross-Family Guard Sandbox + Summary Table */
+  .guard-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 14px;
+    flex: 1;
+  }
+  .card {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 15px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card h3 {
+    font-size: 15px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .chip-row { display: flex; flex-wrap: wrap; gap: 7px; }
+  .chip {
+    border: 1.5px solid var(--border);
+    background: var(--panel);
+    color: var(--text);
+    padding: 7px 11px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .chip.sel { border-color: var(--accent); background: rgba(56, 189, 248, 0.15); color: var(--accent); }
+  .chip.blocked-chip { border-color: var(--red); background: rgba(244, 63, 94, 0.12); color: var(--red); }
+  .fam-dot { width: 8px; height: 8px; border-radius: 999px; display: inline-block; }
+
+  table.spec-table { width: 100%; border-collapse: collapse; font-size: 12.3px; }
+  table.spec-table th {
+    text-align: left;
+    font-size: 11.5px;
+    color: var(--muted);
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  table.spec-table td {
+    padding: 8px;
+    border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+    vertical-align: top;
+  }
+  table.spec-table tr:last-child td { border-bottom: none; }
+
+  .deck-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 980px) {
+    .intuition-grid, .pipe-layout, .guard-grid, .role-grid, .jump-grid { grid-template-columns: 1fr; }
+    .slide { min-height: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span>🐝 muse-swarm</span>
+    <span class="brand-pill" data-i18n="brandPill">Quota Routing Playground</span>
+  </div>
+  <nav class="nav-tabs" id="navTabs">
+    <button class="nav-tab active" data-slide="0" data-i18n="tab0">1. What is the Swarm?</button>
+    <button class="nav-tab" data-slide="1" data-i18n="tab1">2. Formula Animation</button>
+    <button class="nav-tab" data-slide="2" data-i18n="tab2">3. Routing Pipeline</button>
+    <button class="nav-tab" data-slide="3" data-i18n="tab3">4. Cross-Family Gate</button>
+  </nav>
+  <div class="top-actions">
+    <button class="icon-btn" id="btnPrev" title="Previous (←)">←</button>
+    <button class="icon-btn" id="btnNext" title="Next (→)">→</button>
+    <button class="icon-btn" id="btnScrollMode">Scroll View</button>
+    <button class="icon-btn" id="btnTheme">☀️ Light</button>
+    <button class="icon-btn" id="btnLang">🌐 中文</button>
+  </div>
+</header>
+
+<main class="deck">
+
+  <!-- ==================== SLIDE 0: WHAT IS MUSE-SWARM ==================== -->
+  <section class="slide active" id="slide0">
+    <div class="slide-head">
+      <div class="slide-title">
+        <span class="slide-num">1</span>
+        <span data-i18n-html="s0Title">In 10 Seconds: What Is the <code class="mono">muse-swarm</code> Multi-Vendor AI Hive?</span>
+      </div>
+      <div class="slide-sub" data-i18n-html="s0Sub">Start with the big picture, then play with the math formula next — hit <b>▶ Play Demo</b> or click any bee role</div>
+    </div>
+
+    <div class="intro-hero">
+      <p data-i18n-html="s0Hero">
+        In one sentence: <b>Give one prompt to the Queen, and she splits the task across a multi-vendor AI swarm (Claude, Codex, Gemini, Devin) picked by live quota</b> — each worker codes in its own Git worktree without collisions, a <b>different AI family</b> independently verifies the commit, and any new Queen can seamlessly resume from the GitHub issue.
+      </p>
+      <div class="btn-group">
+        <button class="btn play" id="btnPlayHive">▶ Play Demo</button>
+        <button class="btn" id="btnStepHive">⏭ Next Step</button>
+      </div>
+    </div>
+
+    <div class="hive-stage">
+      <div class="svg-scroll">
+        <svg class="flow-svg" id="hiveSvg" viewBox="0 0 920 250" xmlns="http://www.w3.org/2000/svg">
+          <path id="he_boss_q" class="edge active cyan" d="M 142 125 L 198 125" />
+          <path id="he_q_w1" class="edge cyan" d="M 358 105 C 405 105, 405 56, 448 56" />
+          <path id="he_q_w2" class="edge cyan" d="M 358 125 L 448 125" />
+          <path id="he_q_sc" class="edge warn" d="M 358 145 C 405 145, 405 196, 448 196" />
+          <path id="he_w1_g" class="edge ok" d="M 632 56 C 670 56, 670 108, 706 108" />
+          <path id="he_w2_g" class="edge ok" d="M 632 125 L 706 125" />
+          <path id="he_sc_g" class="edge warn" d="M 632 196 C 670 196, 670 142, 706 142" />
+
+          <g class="node-g lit-ok" id="hn_boss" data-hstep="0">
+            <rect class="box" x="14" y="84" width="128" height="82" />
+            <text x="26" y="109" fill="var(--accent)" font-size="11" font-weight="700" data-i18n="hb1">① Trigger</text>
+            <text x="26" y="131" fill="var(--svg-text)" font-size="13.5" font-weight="800" data-i18n="hb2">🧑‍💻 You (Boss)</text>
+            <text x="26" y="150" fill="var(--svg-sub)" font-size="11" data-i18n="hb3">One goal / issue</text>
+          </g>
+
+          <g class="node-g" id="hn_queen" data-hstep="1">
+            <rect class="box" x="198" y="76" width="160" height="98" />
+            <text x="210" y="100" fill="var(--gold)" font-size="11" font-weight="700" data-i18n="hq1">② Orchestrator</text>
+            <text x="210" y="123" fill="var(--svg-text)" font-size="14" font-weight="800" data-i18n="hq2">👑 Queen</text>
+            <text x="210" y="143" fill="var(--svg-sub)" font-size="11" data-i18n="hq3">Split · run route.py</text>
+            <text x="210" y="160" fill="var(--svg-sub)" font-size="11" data-i18n="hq4">Cap ≤4 · deliver PR</text>
+          </g>
+
+          <g class="node-g" id="hn_w1" data-hstep="2">
+            <rect class="box" x="448" y="18" width="184" height="74" />
+            <text x="460" y="40" fill="var(--accent)" font-size="11" font-weight="700" data-i18n="hw1a">③ Worker 1 · Worktree A</text>
+            <text x="460" y="61" fill="var(--svg-text)" font-size="13.5" font-weight="800">🐝 Claude / AGY</text>
+            <text x="460" y="79" fill="var(--svg-sub)" font-size="11" data-i18n="hw1b">Code module A · commit</text>
+          </g>
+
+          <g class="node-g" id="hn_w2" data-hstep="2">
+            <rect class="box" x="448" y="98" width="184" height="62" />
+            <text x="460" y="119" fill="var(--green)" font-size="11" font-weight="700" data-i18n="hw2a">③ Worker 2 · Parallel</text>
+            <text x="460" y="141" fill="var(--svg-text)" font-size="13.5" font-weight="800">🐝 Codex (OpenAI)</text>
+          </g>
+
+          <g class="node-g" id="hn_scout" data-hstep="2">
+            <rect class="box" x="448" y="168" width="184" height="62" />
+            <text x="460" y="189" fill="var(--purple)" font-size="11" font-weight="700" data-i18n="hsc1">On-demand Risk Audit</text>
+            <text x="460" y="211" fill="var(--svg-text)" font-size="13.5" font-weight="800" data-i18n="hsc2">🔭 Scout</text>
+          </g>
+
+          <g class="node-g" id="hn_guard" data-hstep="3">
+            <rect class="box" x="706" y="72" width="200" height="106" />
+            <text x="718" y="96" fill="var(--green)" font-size="11" font-weight="700" data-i18n="hg1">④ Cross-Family Audit</text>
+            <text x="718" y="119" fill="var(--svg-text)" font-size="14" font-weight="800" data-i18n="hg2">🛡️ Guard</text>
+            <text x="718" y="139" fill="var(--svg-sub)" font-size="11" data-i18n="hg3">Re-run tests on SHA</text>
+            <text x="718" y="158" fill="var(--svg-sub)" font-size="11" data-i18n="hg4">verdict.py PASS → merge</text>
+          </g>
+        </svg>
+      </div>
+
+      <div class="hive-caption">
+        <span id="hiveStepText"></span>
+        <span class="mono" style="font-size:11.5px;color:var(--accent);" id="hiveStepTag">queen/SKILL.md</span>
+      </div>
+    </div>
+
+    <div class="role-grid">
+      <div class="role-card active" id="rcQueen" data-hstep="1">
+        <h4><span data-i18n="rQueenT">👑 Queen</span><span class="badge blue" data-i18n="rQueenB">Orchestrator</span></h4>
+        <p data-i18n="rQueenD">Splits tasks, runs the quota routing formula, guards concurrency &amp; lifeline, and logs state in one issue for handoff.</p>
+      </div>
+      <div class="role-card" id="rcWorker" data-hstep="2">
+        <h4><span data-i18n="rWorkerT">🐝 Worker</span><span class="badge green" data-i18n="rWorkerB">Builder</span></h4>
+        <p data-i18n="rWorkerD">Strong models across vendors (Claude, Codex, AGY) coding in isolated Git worktrees without overwriting each other.</p>
+      </div>
+      <div class="role-card" id="rcGuard" data-hstep="3">
+        <h4><span data-i18n="rGuardT">🛡️ Guard</span><span class="badge purple" data-i18n="rGuardB">Verifier</span></h4>
+        <p data-i18n-html="rGuardD">Enforces a <b>different AI family</b> to re-run tests and inspect the exact commit — never letting a model grade its own homework.</p>
+      </div>
+      <div class="role-card" id="rcScout" data-hstep="2">
+        <h4><span data-i18n="rScoutT">🔭 Scout</span><span class="badge blue" data-i18n="rScoutB">Reviewer</span></h4>
+        <p data-i18n="rScoutD">On-demand read-only reviewer hunting design flaws and missing edge-case tests under the same cross-family rule.</p>
+      </div>
+    </div>
+
+    <div class="jump-grid">
+      <button class="jump-card" id="jumpSlide1">
+        <div>
+          <strong data-i18n="j1T">Slide 2 · How Does the Queen Pick a Pool?</strong>
+          <span data-i18n="j1S">Drag water tanks &amp; countdowns, mute formula blocks, watch waste live</span>
+        </div>
+        <span class="jump-arrow">→</span>
+      </button>
+      <button class="jump-card" id="jumpSlide2">
+        <div>
+          <strong data-i18n="j2T">Slide 3 · Routing Pipeline &amp; Exit Codes</strong>
+          <span data-i18n="j2S">Trace 4 hard gates, Queen lifeline handoff &amp; never-downgrade stop</span>
+        </div>
+        <span class="jump-arrow">→</span>
+      </button>
+      <button class="jump-card" id="jumpSlide3">
+        <div>
+          <strong data-i18n="j3T">Slide 4 · Cross-Family Merge Gate</strong>
+          <span data-i18n="j3S">Test hidden same-family traps across clients + hard-threshold sheet</span>
+        </div>
+        <span class="jump-arrow">→</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 1: ZERO-MATH FORMULA ANIMATION ==================== -->
+  <section class="slide" id="slide1">
+    <div class="slide-head">
+      <div class="slide-title">
+        <span class="slide-num">2</span>
+        <span data-i18n="s1Title">30-Second Intuition: How One Formula Picks the Best AI Pool</span>
+      </div>
+      <div class="slide-sub" data-i18n-html="s1Sub"><b>Drag water levels up/down &amp; reset timers left/right</b> right on the canvas, or <b>mute any formula block</b> to watch it break</div>
+    </div>
+
+    <div class="intuition-grid">
+      <div class="int-card" id="intMin">
+        <div class="int-ico">💧</div>
+        <div>
+          <h4 data-i18n-html="cMinT">Bottleneck Level <code class="mono">min(5h, 7d)</code></h4>
+          <p data-i18n="cMinD">Whichever tank is lower (5-hour or 7-day) sets the cap — never fooled by a full 5h bucket when weekly quota is almost dry.</p>
+        </div>
+      </div>
+      <div class="int-card" id="intDiv">
+        <div class="int-ico">⏳</div>
+        <div>
+          <h4 data-i18n-html="cDivT">Expiry Urgency <code class="mono">÷ max(h₅, 0.25)</code></h4>
+          <p data-i18n="cDivD">Use-it-or-lose-it! Pools about to reset score higher so we burn expiring quota first and earn a fresh refill cycle.</p>
+        </div>
+      </div>
+      <div class="int-card" id="intAgy">
+        <div class="int-ico">🛡️</div>
+        <div>
+          <h4 data-i18n-html="cAgyT">Queen Shield <code class="mono">× 0.15</code></h4>
+          <p data-i18n="cAgyD">The Queen's own AGY pool is scaled to 15% so external pools take the heavy load first, keeping the orchestrator alive.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Formula Mixer (Ablation / Mute Blocks) -->
+    <div class="formula-bar">
+      <div class="f-block" id="blkMin" data-part="min">
+        <div class="f-block-top">
+          <span class="f-label" data-i18n="fMinL">① Bottleneck</span>
+          <button class="mute-pill" id="muteMin">Active · Mute</button>
+        </div>
+        <div class="f-math">min(r₅ₕ, r₇d)</div>
+        <div class="f-hint" id="hintMin">Uses the lower of 5h and 7d quota</div>
+      </div>
+
+      <div class="f-op">÷</div>
+
+      <div class="f-block" id="blkDiv" data-part="div">
+        <div class="f-block-top">
+          <span class="f-label" data-i18n="fDivL">② Hours to Reset</span>
+          <button class="mute-pill" id="muteDiv">Active · Mute</button>
+        </div>
+        <div class="f-math">max(h₅, 0.25h)</div>
+        <div class="f-hint" id="hintDiv">Soon-to-reset wins; 15m brake guards ÷0</div>
+      </div>
+
+      <div class="f-op">×</div>
+
+      <div class="f-block" id="blkAgy" data-part="agy">
+        <div class="f-block-top">
+          <span class="f-label" data-i18n="fAgyL">③ Queen Shield</span>
+          <button class="mute-pill" id="muteAgy">Active · Mute</button>
+        </div>
+        <div class="f-math">w_agy = 0.15</div>
+        <div class="f-hint" id="hintAgy">0.15 for AGY pools, 1.0 for external</div>
+      </div>
+
+      <div class="f-op">=</div>
+
+      <div class="f-result" id="formulaPickBox">
+        <span class="k" data-i18n="fPickK">Selected Top Pool</span>
+        <span class="v" id="formulaPickText">Claude · 38.00</span>
+      </div>
+    </div>
+
+    <!-- Scenario Presets & Play Animation Bar -->
+    <div class="ctrl-row">
+      <div class="btn-group">
+        <span style="font-size:12px;color:var(--muted);font-weight:700;" data-i18n="preLbl">Presets:</span>
+        <button class="btn active" id="preExpire" data-i18n="pre1">⏳ Expiry Race (Reset Soon vs Later)</button>
+        <button class="btn" id="preShort" data-i18n="pre2">🪣 Bottleneck Trap (5h Full, 7d Low)</button>
+        <button class="btn" id="preQueen" data-i18n="pre3">🛡️ Queen Defense (Try Muting 0.15)</button>
+        <button class="btn" id="preBrake" data-i18n="pre4">🛑 Zero-Div Brake (&lt; 15m Left)</button>
+      </div>
+      <div class="btn-group">
+        <button class="btn play" id="btnPlaySim">▶ Play 4h Fast-Forward</button>
+        <button class="btn" id="btnStepSim">⏭ +30m</button>
+        <button class="btn" id="btnResetSim" data-i18n="btnReset">↺ Reset</button>
+      </div>
+    </div>
+
+    <!-- Interactive Drag & Animation Canvas -->
+    <div class="stage-wrap">
+      <canvas id="formulaCanvas" width="1280" height="390"></canvas>
+      <div class="stage-footer">
+        <div class="sim-badges">
+          <span class="metric-pill info" id="simClock">Clock: 0.0h / 4.0h</span>
+          <span class="metric-pill good" id="simDone">Work Done: 0%</span>
+          <span class="metric-pill" id="simWaste">Expired Waste: 0%</span>
+          <span class="metric-pill" id="simCompare"></span>
+        </div>
+        <span style="font-size:11.5px;color:#94a3b8;" data-i18n="dragHint">🖱️ Drag tank waterlines or reset knobs directly</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 2: FLOWING SVG ROUTING PIPELINE ==================== -->
+  <section class="slide" id="slide2">
+    <div class="slide-head">
+      <div class="slide-title">
+        <span class="slide-num">3</span>
+        <span data-i18n="s2Title">Full Routing Pipeline: How Every Dispatch Clears 4 Hard Gates</span>
+      </div>
+      <div class="slide-sub" data-i18n="s2Sub">Switch scenarios to watch the live path reroute; click any node to inspect its real code &amp; thresholds</div>
+    </div>
+
+    <div class="ctrl-row">
+      <div class="btn-group">
+        <button class="btn active" id="scNormal" data-i18n="scN">✅ Normal Pick (EXIT 0)</button>
+        <button class="btn" id="scCool" data-i18n="scC">❄️ Claude 5% Cooldown Reroute (EXIT 0)</button>
+        <button class="btn" id="scFallback" data-i18n="scF">🪂 All Metered Dry → Devin Fallback (EXIT 0)</button>
+        <button class="btn" id="scQueen" data-i18n="scQ">🚨 Queen Lifeline Handoff (EXIT 3)</button>
+        <button class="btn" id="scExhaust" data-i18n="scE">⛔ Pool Exhausted · Never Downgrade (EXIT 4)</button>
+      </div>
+    </div>
+
+    <div class="pipe-layout">
+      <div class="svg-card">
+        <div id="pipeBanner" class="verdict-strip ok">
+          <span id="pipeBannerMain"></span>
+          <span id="pipeBannerRight" class="mono"></span>
+        </div>
+        <div class="svg-scroll">
+          <svg class="flow-svg" id="pipeSvg" viewBox="0 0 860 390" xmlns="http://www.w3.org/2000/svg">
+            <path id="e_in_pool" class="edge active cyan" d="M 160 85 C 195 85, 195 145, 230 145" />
+            <path id="e_in_quota" class="edge active cyan" d="M 160 210 C 195 210, 195 165, 230 165" />
+            <path id="e_f1_f2" class="edge active cyan" d="M 380 155 L 430 155" />
+            <path id="e_f2_score" class="edge active cyan" d="M 580 155 L 630 155" />
+            <path id="e_score_life" class="edge active cyan" d="M 715 200 L 715 248" />
+            <path id="e_life_ok" class="edge active ok" d="M 630 295 C 570 295, 560 325, 505 325" />
+            <path id="e_life_ex3" class="edge crit" d="M 715 338 L 715 352 C 715 362, 685 365, 650 365" />
+            <path id="e_life_ex4" class="edge warn" d="M 630 280 C 565 280, 565 250, 505 250" />
+            <path id="e_pool_ex2" class="edge" d="M 90 120 L 90 325 L 160 325" />
+
+            <g class="node-g" id="nd_pool" data-node="pool">
+              <rect class="box" x="20" y="42" width="140" height="78" />
+              <text x="32" y="66" fill="var(--accent)" font-size="11" font-weight="700" data-i18n="np1">🟢 Safe Pool</text>
+              <text x="32" y="88" fill="var(--svg-text)" font-size="13" font-weight="800">model-pool.json</text>
+              <text x="32" y="106" fill="var(--svg-sub)" font-size="10.5" data-i18n="np2">Roles · Models · 5%</text>
+            </g>
+
+            <g class="node-g" id="nd_quota" data-node="quota">
+              <rect class="box" x="20" y="170" width="140" height="78" />
+              <text x="32" y="194" fill="var(--accent)" font-size="11" font-weight="700" data-i18n="nq1">🔵 Live Probe</text>
+              <text x="32" y="216" fill="var(--svg-text)" font-size="13.5" font-weight="800">quota.py</text>
+              <text x="32" y="234" fill="var(--svg-sub)" font-size="10.5" data-i18n="nq2">5h / 7d / reset time</text>
+            </g>
+
+            <g class="node-g" id="nd_filter" data-node="filter">
+              <rect class="box" x="230" y="112" width="156" height="86" />
+              <text x="241" y="136" fill="var(--purple)" font-size="11" font-weight="700" data-i18n="nf1">① Eligibility Gate</text>
+              <text x="241" y="158" fill="var(--svg-text)" font-size="12" font-weight="800" data-i18n="nf2">Family &amp; Role Filter</text>
+              <text x="241" y="178" fill="var(--svg-sub)" font-size="10.5" data-i18n="nf3">--exclude-family</text>
+            </g>
+
+            <g class="node-g" id="nd_cool" data-node="cool">
+              <rect class="box" x="424" y="112" width="162" height="86" />
+              <text x="435" y="136" fill="var(--purple)" font-size="11" font-weight="700" data-i18n="nc1">② Cooldown Floor</text>
+              <text x="435" y="158" fill="var(--svg-text)" font-size="12" font-weight="800" data-i18n="nc2">5h ≤ 5% or 7d ≤ 5%</text>
+              <text x="435" y="178" fill="var(--svg-sub)" font-size="10.5" data-i18n="nc3">Drop into cooldown</text>
+            </g>
+
+            <g class="node-g selected" id="nd_score" data-node="score">
+              <rect class="box" x="630" y="112" width="206" height="88" />
+              <text x="642" y="136" fill="var(--purple)" font-size="11" font-weight="700" data-i18n="ns1">③ Burn Pressure &amp; Rank</text>
+              <text x="642" y="158" fill="var(--svg-text)" font-size="13.5" font-weight="800">score_pool + _rank_key</text>
+              <text x="642" y="178" fill="var(--svg-sub)" font-size="10.5" data-i18n="ns2">Metered &gt; Fallback(0.5) &gt; Score</text>
+            </g>
+
+            <g class="node-g" id="nd_lifeline" data-node="lifeline">
+              <rect class="box" x="630" y="248" width="206" height="90" />
+              <text x="642" y="272" fill="var(--gold)" font-size="11" font-weight="700" data-i18n="nl1">④ Queen Lifeline Gate</text>
+              <text x="642" y="294" fill="var(--svg-text)" font-size="13.5" font-weight="800">queen_health()</text>
+              <text x="642" y="314" fill="var(--svg-sub)" font-size="10.5">agy_gemini 5h≤12% / 7d≤8%</text>
+            </g>
+
+            <g class="node-g" id="nd_exit0" data-node="exit0">
+              <rect class="box" x="320" y="294" width="185" height="62" />
+              <text x="332" y="318" fill="var(--green)" font-size="11.5" font-weight="800" data-i18n="nx0a">✅ EXIT 0 · Dispatch</text>
+              <text x="332" y="339" fill="var(--svg-sub)" font-size="10.5" data-i18n="nx0b">gate.py load check → run.py</text>
+            </g>
+
+            <g class="node-g" id="nd_exit4" data-node="exit4">
+              <rect class="box" x="320" y="220" width="185" height="60" />
+              <text x="332" y="244" fill="var(--gold)" font-size="11.5" font-weight="800" data-i18n="nx4a">⛔ EXIT 4 · Stop Safe</text>
+              <text x="332" y="264" fill="var(--svg-sub)" font-size="10.5" data-i18n="nx4b">Never downgrade · needs-boss</text>
+            </g>
+
+            <g class="node-g" id="nd_exit3" data-node="exit3">
+              <rect class="box" x="520" y="346" width="130" height="36" />
+              <text x="530" y="369" fill="var(--red)" font-size="11.5" font-weight="800" data-i18n="nx3">🚨 EXIT 3 Handoff</text>
+            </g>
+
+            <g class="node-g" id="nd_exit2" data-node="exit2">
+              <rect class="box" x="160" y="300" width="130" height="50" />
+              <text x="170" y="321" fill="var(--svg-sub)" font-size="11" font-weight="750" data-i18n="nx2a">EXIT 2 Bad Config</text>
+              <text x="170" y="338" fill="var(--svg-sub)" font-size="10" data-i18n="nx2b">Fail loud, no fallback</text>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Right: Node Inspector + Live Rank Snapshot -->
+      <aside class="inspector">
+        <span class="badge purple" id="insBadge"></span>
+        <div class="ins-title" id="insTitle"></div>
+        <div class="ins-box">
+          <div class="lbl" data-i18n="insLbl1">Plain-English Role</div>
+          <div id="insDesc"></div>
+        </div>
+        <div class="ins-box">
+          <div class="lbl" data-i18n="insLbl2">Source &amp; Design Rationale</div>
+          <div id="insCode" class="mono" style="color:var(--accent);font-size:12px;"></div>
+          <div id="insWhy" style="margin-top:4px;color:var(--muted);"></div>
+        </div>
+        <div class="ins-box" style="flex:1;">
+          <div class="lbl" data-i18n="insLbl3">Live Pool Scores</div>
+          <div class="rank-mini" id="pipeRankMini"></div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- ==================== SLIDE 3: CROSS-FAMILY GUARD & CHEATSHEET ==================== -->
+  <section class="slide" id="slide3">
+    <div class="slide-head">
+      <div class="slide-title">
+        <span class="slide-num">4</span>
+        <span data-i18n="s3Title">Anti-Self-Review Gate &amp; Hard-Threshold Cheat Sheet</span>
+      </div>
+      <div class="slide-sub" data-i18n-html="s3Sub">Switching CLI clients can still hide the same model family — pick a Worker &amp; Guard to test <code class="mono">resolve_family()</code></div>
+    </div>
+
+    <div class="guard-grid">
+      <div class="card">
+        <h3>
+          <span data-i18n="gCardT">🛡️ Cross-Family Merge Gate (verdict.py)</span>
+          <span class="badge green" data-i18n="gCardB">Single Truth: route.resolve_family</span>
+        </h3>
+
+        <div>
+          <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px;" data-i18n="gStep1">① Worker that wrote the commit (click to pick):</div>
+          <div class="chip-row" id="workerChips"></div>
+        </div>
+
+        <div>
+          <div style="font-size:12px;color:var(--muted);font-weight:700;margin-bottom:6px;" data-i18n="gStep2">② Guard reviewing the commit (click to pick):</div>
+          <div class="chip-row" id="guardChips"></div>
+        </div>
+
+        <svg viewBox="0 0 560 96" style="width:100%;height:auto;background:var(--panel);border:1px solid var(--border);border-radius:12px;">
+          <rect x="14" y="20" width="166" height="56" rx="10" fill="var(--svg-node-bg)" stroke="var(--accent)" stroke-width="1.6" />
+          <text x="26" y="42" fill="var(--svg-sub)" font-size="10.5" font-weight="700" data-i18n="gSvgW">Worker Family</text>
+          <text id="gWorkerTxt" x="26" y="63" fill="var(--svg-text)" font-size="13.5" font-weight="800">claude</text>
+
+          <path id="gFlowEdge" class="edge active ok" d="M 184 48 L 376 48" />
+          <rect id="gMidPill" x="218" y="30" width="124" height="36" rx="18" fill="var(--svg-node-bg)" stroke="var(--green)" stroke-width="2" />
+          <text id="gMidTxt" x="280" y="53" text-anchor="middle" fill="var(--green)" font-size="12" font-weight="800">✅ Cross-Family</text>
+
+          <rect x="380" y="20" width="166" height="56" rx="10" fill="var(--svg-node-bg)" stroke="var(--purple)" stroke-width="1.6" />
+          <text x="392" y="42" fill="var(--svg-sub)" font-size="10.5" font-weight="700" data-i18n="gSvgG">Guard Family</text>
+          <text id="gGuardTxt" x="392" y="63" fill="var(--svg-text)" font-size="13.5" font-weight="800">openai</text>
+        </svg>
+
+        <div id="guardVerdict" class="verdict-strip ok">
+          <span id="guardVerdictTxt"></span>
+        </div>
+
+        <div class="btn-group">
+          <span style="font-size:12px;color:var(--muted);font-weight:700;" data-i18n="gTrapLbl">Hidden Same-Family Traps:</span>
+          <button class="btn" id="trapAgyClaude" data-i18n="gTrap1">⚠️ Claude + AGY Opus</button>
+          <button class="btn" id="trapDevinGem" data-i18n="gTrap2">⚠️ AGY Gemini + Devin Default</button>
+          <button class="btn" id="trapDevinSwe" data-i18n="gTrap3">✅ AGY Gemini + Devin SWE-2.1</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span data-i18n="tCardT">📋 Component Ownership &amp; Hard Thresholds</span>
+          <span class="badge blue" data-i18n="tCardB">Source-Verified</span>
+        </h3>
+        <table class="spec-table">
+          <thead>
+            <tr>
+              <th data-i18n="th1">Mechanism</th>
+              <th data-i18n="th2">Type</th>
+              <th data-i18n="th3">Hard Thresholds &amp; Rules</th>
+              <th data-i18n="th4">Source</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><b data-i18n="r1Name">Burn-Pressure Score</b></td>
+              <td><span class="badge purple" data-i18n="r1Type">🟣 Math</span></td>
+              <td data-i18n-html="r1Desc"><code>min(r5h, r7d) / max(h5, 0.25)</code>; AGY scaled by <code>0.15</code>; if 5h is missing, 7d divides by <code>24.0</code></td>
+              <td class="mono">route.py:280</td>
+            </tr>
+            <tr>
+              <td><b data-i18n="r2Name">Cooldown &amp; Fallback</b></td>
+              <td><span class="badge green" data-i18n="r2Type">🟢 Router</span></td>
+              <td data-i18n-html="r2Desc">Default <code>5h ≤ 5%</code> or <code>7d ≤ 5%</code> enters cooldown; unmetered <code>devin = 0.5</code> ranks behind all metered pools</td>
+              <td class="mono">route.py:24,34</td>
+            </tr>
+            <tr>
+              <td><b data-i18n="r3Name">Queen Lifeline</b></td>
+              <td><span class="badge green" data-i18n="r3Type">🟢 Safety</span></td>
+              <td data-i18n-html="r3Desc"><code>agy_gemini</code> <code>5h ≤ 20%</code> throttles; <code>5h ≤ 12%</code> or <code>7d ≤ 8%</code> triggers <b>EXIT 3</b> handoff</td>
+              <td class="mono">route.py:26,309</td>
+            </tr>
+            <tr>
+              <td><b data-i18n="r4Name">Cross-Family Truth</b></td>
+              <td><span class="badge green" data-i18n="r4Type">🟢 Gate</span></td>
+              <td data-i18n-html="r4Desc"><code>resolve_family()</code> maps both <code>claude</code> and <code>agy_claude</code> to <code>claude</code>; guards must avoid every worker family in the round</td>
+              <td class="mono">route.py:214<br>verdict.py:36</td>
+            </tr>
+            <tr>
+              <td><b data-i18n="r5Name">Host Load Gate</b></td>
+              <td><span class="badge blue" data-i18n="r5Type">🔵 Ops</span></td>
+              <td data-i18n-html="r5Desc">Checks real host CPU/RAM/IO before dispatch, caps concurrent heavy jobs at <code>≤ 4</code>, fails loud if script is missing</td>
+              <td class="mono">gate.py:8-37</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <footer class="deck-footer">
+    <span data-i18n-html="footL">⌨️ Use <b>← / →</b> to flip slides · All formulas, thresholds &amp; exit codes verified against <code>queen/scripts/route.py</code> and <code>verdict.py</code></span>
+    <span data-i18n="footR">Offline single-file HTML · Zero external dependencies · Built on Antigravity (AGY)</span>
+  </footer>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ==================== FULL BILINGUAL DICTIONARY (DEFAULT: EN) ==================== */
+  let lang = 'en';
+
+  const I18N = {
+    en: {
+      pageTitle: 'muse-swarm · Interactive Swarm Quota Routing Playground',
+      brandPill: 'Quota Routing Playground',
+      tab0: '1. What is the Swarm?',
+      tab1: '2. Formula Animation',
+      tab2: '3. Routing Pipeline',
+      tab3: '4. Cross-Family Gate',
+      scrollOn: 'Deck View',
+      scrollOff: 'Scroll View',
+      themeToLight: '☀️ Light',
+      themeToDark: '🌙 Dark',
+      langSwitch: '🌐 中文',
+      s0Title: 'In 10 Seconds: What Is the <code class="mono">muse-swarm</code> Multi-Vendor AI Hive?',
+      s0Sub: 'Start with the big picture, then play with the math formula next — hit <b>▶ Play Demo</b> or click any bee role',
+      s0Hero: 'In one sentence: <b>Give one prompt to the Queen, and she splits the task across a multi-vendor AI swarm (Claude, Codex, Gemini, Devin) picked by live quota</b> — each worker codes in its own Git worktree without collisions, a <b>different AI family</b> independently verifies the commit, and any new Queen can seamlessly resume from the GitHub issue.',
+      playHive: '▶ Play Demo',
+      pauseHive: '⏸ Pause Demo',
+      stepHive: '⏭ Next Step',
+      hb1: '① Trigger', hb2: '🧑‍💻 You (Boss)', hb3: 'One goal / issue',
+      hq1: '② Orchestrator', hq2: '👑 Queen', hq3: 'Split · run route.py', hq4: 'Cap ≤4 · deliver PR',
+      hw1a: '③ Worker 1 · Worktree A', hw1b: 'Code module A · commit',
+      hw2a: '③ Worker 2 · Parallel',
+      hsc1: 'On-demand Risk Audit', hsc2: '🔭 Scout',
+      hg1: '④ Cross-Family Audit', hg2: '🛡️ Guard', hg3: 'Re-run tests on SHA', hg4: 'verdict.py PASS → merge',
+      rQueenT: '👑 Queen', rQueenB: 'Orchestrator',
+      rQueenD: 'Splits tasks, runs the quota routing formula, guards concurrency & lifeline, and logs state in one issue for handoff.',
+      rWorkerT: '🐝 Worker', rWorkerB: 'Builder',
+      rWorkerD: 'Strong models across vendors (Claude, Codex, AGY) coding in isolated Git worktrees without overwriting each other.',
+      rGuardT: '🛡️ Guard', rGuardB: 'Verifier',
+      rGuardD: 'Enforces a <b>different AI family</b> to re-run tests and inspect the exact commit — never letting a model grade its own homework.',
+      rScoutT: '🔭 Scout', rScoutB: 'Reviewer',
+      rScoutD: 'On-demand read-only reviewer hunting design flaws and missing edge-case tests under the same cross-family rule.',
+      j1T: 'Slide 2 · How Does the Queen Pick a Pool?',
+      j1S: 'Drag water tanks & countdowns, mute formula blocks, watch waste live',
+      j2T: 'Slide 3 · Routing Pipeline & Exit Codes',
+      j2S: 'Trace 4 hard gates, Queen lifeline handoff & never-downgrade stop',
+      j3T: 'Slide 4 · Cross-Family Merge Gate',
+      j3S: 'Test hidden same-family traps across clients + hard-threshold sheet',
+
+      s1Title: '30-Second Intuition: How One Formula Picks the Best AI Pool',
+      s1Sub: '<b>Drag water levels up/down & reset timers left/right</b> right on the canvas, or <b>mute any formula block</b> to watch it break',
+      cMinT: 'Bottleneck Level <code class="mono">min(5h, 7d)</code>',
+      cMinD: 'Whichever tank is lower (5-hour or 7-day) sets the cap — never fooled by a full 5h bucket when weekly quota is almost dry.',
+      cDivT: 'Expiry Urgency <code class="mono">÷ max(h₅, 0.25)</code>',
+      cDivD: 'Use-it-or-lose-it! Pools about to reset score higher so we burn expiring quota first and earn a fresh refill cycle.',
+      cAgyT: 'Queen Shield <code class="mono">× 0.15</code>',
+      cAgyD: "The Queen's own AGY pool is scaled to 15% so external pools take the heavy load first, keeping the orchestrator alive.",
+      fMinL: '① Bottleneck', fDivL: '② Hours to Reset', fAgyL: '③ Queen Shield', fPickK: 'Selected Top Pool',
+      muteOn: 'Active · Mute', muteOff: 'Muted · Restore',
+      hMinOn: 'Uses the lower of 5h and 7d quota', hMinOff: 'Muted! Ignores low 7d weekly tank',
+      hDivOn: 'Soon-to-reset wins; 15m brake guards ÷0', hDivOff: 'Muted! Only checks raw remaining %',
+      hAgyOn: '0.15 for AGY pools, 1.0 for external', hAgyOff: 'Muted! Workers drain Queen reserve',
+      preLbl: 'Presets:',
+      pre1: '⏳ Expiry Race (Reset Soon vs Later)',
+      pre2: '🪣 Bottleneck Trap (5h Full, 7d Low)',
+      pre3: '🛡️ Queen Defense (Try Muting 0.15)',
+      pre4: '🛑 Zero-Div Brake (< 15m Left)',
+      playSim: '▶ Play 4h Fast-Forward', pauseSim: '⏸ Pause', replaySim: '▶ Replay 4h',
+      btnReset: '↺ Reset',
+      dragHint: '🖱️ Drag tank waterlines or reset knobs directly',
+      allCoolPick: 'All Cooldown (EXIT 4)',
+      poolNames: { claude: 'Claude · Fable', codex: 'Codex · Astra', agy: 'AGY · Queen Reserve' },
+      badgeCool: '❄️ Cooldown', badgeWin: '👑 Top Pick', badgeShield: '🛡️ ×0.15 Shield', badgeStandby: 'Standby',
+      tank5h: '5h Tank ↕', tank7d: '7d Tank ↕', finalScore: 'Final Score',
+      resetLabel: (h) => h < 0.25 ? `⏳ 5h Reset: ${Math.round(h * 60)}m (drag)` : `⏳ 5h Reset: ${h.toFixed(2)}h (drag)`,
+      brakeExpr: (expr) => `🛑 0.25h Brake Active → ${expr}`,
+      coolExpr: 'Hit 5% cooldown floor',
+      clockTxt: (t) => `Clock: ${t.toFixed(1)}h / 4.0h`,
+      doneTxt: (d) => `Work Done: ${Math.round(d)}%`,
+      wasteTxt: (w) => `Expired Waste: ${Math.round(w)}%`,
+      cmpFull: (w) => `✅ Full formula running: expiring quota burned cleanly (waste ${Math.round(w)}%)`,
+      cmpDiffBad: (diff) => `⚠️ Wasted ${diff}% MORE expiring quota than the full formula!`,
+      cmpDiffRef: (rw, sw) => `⚠️ Full formula reference waste: ${Math.round(rw)}% (current: ${Math.round(sw)}%)`,
+      alarmMin: (name) => `💥 Muting min() backfired: ${name}'s 7d weekly tank hit cooldown!`,
+      alarmAgy: '🚨 Muting ×0.15 backfired: Queen reserve dropped ≤ 12% → EXIT 3 full stop!',
+      fl7d: '💥 7d Tank Hit Floor!',
+      flQueen: '🚨 Queen Low · EXIT 3!',
+      flWaste: (n) => `Wasted ${n}% expired quota!`,
+      flReset: '✨ Reset to 100%!',
+      presetTips: {
+        expire: 'Codex has MORE quota (48% > 38%), but Claude resets in 1h! Hit "▶ Play", then mute "② Hours to Reset" to compare waste.',
+        short: 'Claude is 90% full on 5h, but only 11% left on 7d! Mute "① Bottleneck" and hit Play to watch it crash into weekly cooldown.',
+        queen: 'AGY is fuller and resets sooner, held back by ×0.15! Mute "③ Queen Shield" and Play — triggers EXIT 3 within 1 hour.',
+        brake: 'Claude has only 6 min (0.10h) left! The 0.25h brake clamps the denominator so the score does not explode near zero.',
+      },
+
+      s2Title: 'Full Routing Pipeline: How Every Dispatch Clears 4 Hard Gates',
+      s2Sub: 'Switch scenarios to watch the live path reroute; click any node to inspect its real code & thresholds',
+      scN: '✅ Normal Pick (EXIT 0)',
+      scC: '❄️ Claude 5% Cooldown Reroute (EXIT 0)',
+      scF: '🪂 All Metered Dry → Devin Fallback (EXIT 0)',
+      scQ: '🚨 Queen Lifeline Handoff (EXIT 3)',
+      scE: '⛔ Pool Exhausted · Never Downgrade (EXIT 4)',
+      np1: '🟢 Safe Pool', np2: 'Roles · Models · 5%',
+      nq1: '🔵 Live Probe', nq2: '5h / 7d / reset time',
+      nf1: '① Eligibility Gate', nf2: 'Family & Role Filter', nf3: '--exclude-family',
+      nc1: '② Cooldown Floor', nc2: '5h ≤ 5% or 7d ≤ 5%', nc3: 'Drop into cooldown',
+      ns1: '③ Burn Pressure & Rank', ns2: 'Metered > Fallback(0.5) > Score',
+      nl1: '④ Queen Lifeline Gate',
+      nx0a: '✅ EXIT 0 · Dispatch', nx0b: 'gate.py load check → run.py',
+      nx4a: '⛔ EXIT 4 · Stop Safe', nx4b: 'Never downgrade · needs-boss',
+      nx3: '🚨 EXIT 3 Handoff',
+      nx2a: 'EXIT 2 Bad Config', nx2b: 'Fail loud, no fallback',
+      insLbl1: 'Plain-English Role', insLbl2: 'Source & Design Rationale', insLbl3: 'Live Pool Scores',
+
+      s3Title: 'Anti-Self-Review Gate & Hard-Threshold Cheat Sheet',
+      s3Sub: 'Switching CLI clients can still hide the same model family — pick a Worker & Guard to test <code class="mono">resolve_family()</code>',
+      gCardT: '🛡️ Cross-Family Merge Gate (verdict.py)',
+      gCardB: 'Single Truth: route.resolve_family',
+      gStep1: '① Worker that wrote the commit (click to pick):',
+      gStep2: '② Guard reviewing the commit (click to pick):',
+      gSvgW: 'Worker Family', gSvgG: 'Guard Family',
+      gMidOk: '✅ Cross-Family', gMidBad: '🚫 Same Family',
+      gTrapLbl: 'Hidden Same-Family Traps:',
+      gTrap1: '⚠️ Claude + AGY Opus',
+      gTrap2: '⚠️ AGY Gemini + Devin Default',
+      gTrap3: '✅ AGY Gemini + Devin SWE-2.1',
+      gPass: (wf, gf) => `✅ PASS · Ready to merge: Worker (${wf}) and Guard (${gf}) are strictly cross-family.`,
+      gBlockCross: (wc, gc, f) => `🚫 BLOCKED: Even across clients (${wc} → ${gc}), both models belong to the ${f} family — hidden same-family review!`,
+      gBlockSame: (f) => `🚫 BLOCKED: Worker and Guard are both in the ${f} family — never let a model review its own work!`,
+
+      tCardT: '📋 Component Ownership & Hard Thresholds', tCardB: 'Source-Verified',
+      th1: 'Mechanism', th2: 'Type', th3: 'Hard Thresholds & Rules', th4: 'Source',
+      r1Name: 'Burn-Pressure Score', r1Type: '🟣 Math',
+      r1Desc: '<code>min(r5h, r7d) / max(h5, 0.25)</code>; AGY scaled by <code>0.15</code>; if 5h is missing, 7d divides by <code>24.0</code>',
+      r2Name: 'Cooldown & Fallback', r2Type: '🟢 Router',
+      r2Desc: 'Default <code>5h ≤ 5%</code> or <code>7d ≤ 5%</code> enters cooldown; unmetered <code>devin = 0.5</code> ranks behind all metered pools',
+      r3Name: 'Queen Lifeline', r3Type: '🟢 Safety',
+      r3Desc: '<code>agy_gemini</code> <code>5h ≤ 20%</code> throttles; <code>5h ≤ 12%</code> or <code>7d ≤ 8%</code> triggers <b>EXIT 3</b> handoff',
+      r4Name: 'Cross-Family Truth', r4Type: '🟢 Gate',
+      r4Desc: '<code>resolve_family()</code> maps both <code>claude</code> and <code>agy_claude</code> to <code>claude</code>; guards must avoid every worker family in the round',
+      r5Name: 'Host Load Gate', r5Type: '🔵 Ops',
+      r5Desc: 'Checks real host CPU/RAM/IO before dispatch, caps concurrent heavy jobs at <code>≤ 4</code>, fails loud if script is missing',
+      footL: '⌨️ Use <b>← / →</b> to flip slides · All formulas, thresholds & exit codes verified against <code>queen/scripts/route.py</code> and <code>verdict.py</code>',
+      footR: 'Offline single-file HTML · Zero external dependencies · Built on Antigravity (AGY)',
+
+      hiveSteps: [
+        { text: '<b>Step 1 / 4 · Boss Gives One Goal:</b> Describe the task once in chat or a GitHub issue — no manual switching across AI clients or babysitting quotas.', tag: 'queen/SKILL.md · Dispatch & Handoff' },
+        { text: '<b>Step 2 / 4 · Queen Splits & Routes by Math:</b> The Queen breaks work into non-overlapping chunks and runs <code class="mono">route.py</code> to pick the smartest pool by 5h/7d burn pressure (try it on Slide 2!).', tag: 'queen/scripts/route.py + gate.py' },
+        { text: '<b>Step 3 / 4 · Multi-Vendor Workers Build in Parallel:</b> Claude, Codex, and AGY workers code simultaneously in isolated Git worktrees, run unit tests, and return commits; an optional Scout audits risks.', tag: 'queen/scripts/run.py + status.py' },
+        { text: '<b>Step 4 / 4 · Cross-Family Guard Audits & Delivers:</b> Excluding every worker family, a different AI (e.g. Codex, Gemini, or Devin SWE-2.1) re-runs verification; <code class="mono">verdict.py</code> unlocks merge only on clean PASS.', tag: 'queen/scripts/verdict.py · Merge Gate' },
+      ],
+      nodeDocs: {
+        pool: { badge: '🟢 Safe Pool Config', cls: 'green', title: 'model-pool.json (Ordered Pool Roster)', desc: 'Machine-local config listing allowed roles, pinned strong model IDs, enabled switches, and 5h/7d cooldown floors (default 5%).', code: 'queen/scripts/route.py:105-200', why: 'Missing named file, malformed JSON, or invalid floor → immediate EXIT 2. Never silently falls back to defaults and re-enables disabled pools.' },
+        quota: { badge: '🔵 Live Quota Probe', cls: 'blue', title: 'quota.py --hive-json', desc: 'Reads real-time 5-hour and 7-day remaining % plus next 5h reset timestamps for Claude, Codex, and Antigravity (Gemini / Claude).', code: 'queen/scripts/route.py:243-277', why: 'If one window is missing, degrades gracefully (7d/24 or 5h/h5); if both are missing, only unmetered fallbacks stay selectable.' },
+        filter: { badge: '🟣 Hard Constraint Filter', cls: 'purple', title: 'Role & Anti-Same-Family Filter', desc: 'Eliminates pools failing role, enabled, or --exclude-family checks. All keys are stripped and lowercased before comparison.', code: 'queen/scripts/route.py:345-355', why: 'Prevents whitespace/casing typos from slipping past --exclude-family; excludes every client sharing the worker family.' },
+        cool: { badge: '🟣 Cooldown Floor Gate', cls: 'purple', title: '5h ≤ 5% or 7d ≤ 5% Cooldown', desc: 'As soon as either known window hits the cooldown floor, the pool is marked cooldown and removed from bidding.', code: 'queen/scripts/route.py:293-295', why: 'Leaves a 5% buffer so active workers do not crash mid-task on hard rate limits.' },
+        score: { badge: '🟣 Zero-Param Math Rule', cls: 'purple', title: 'score_pool() + _rank_key()', desc: 'Scores each healthy pool by min(r5h, r7d) / max(h5, 0.25), scales AGY by 0.15, and ranks every metered pool ahead of unmetered Devin (0.5).', code: 'queen/scripts/route.py:280-328', why: 'Three-tier sort key: (eligible, metered, score), with ties stably preserving model-pool.json priority order.' },
+        lifeline: { badge: '🟢 Queen Lifeline Gate', cls: 'green', title: 'queen_health() Safety Check', desc: 'Monitors AGY Gemini reserve: 5h ≤ 20% emits throttle advice; 5h ≤ 12% or 7d ≤ 8% immediately raises EXIT 3 handoff.', code: 'queen/scripts/route.py:309-321', why: 'Takes priority over worker picks so the Queen always retains enough turns to commit, push, and write a clean handoff.' },
+        exit0: { badge: '🟢 Dispatch Cleared', cls: 'green', title: 'EXIT 0 · Pick Strongest Pool', desc: 'Returns the winning pool and pinned model ID, then proceeds through wait_gate.py / gate.py host load check and run.py.', code: 'queen/scripts/route.py:375-378', why: 'Routine in-pool dispatches run automatically under standing approval and log the roster on the issue/PR.' },
+        exit4: { badge: '🟣 Quality Redline', cls: 'purple', title: 'EXIT 4 · Stop, Never Downgrade', desc: 'Queen is healthy, but every safe strong pool is exhausted or excluded. Stops, pushes progress, and flags needs-boss.', code: 'queen/scripts/route.py:365-378', why: 'Refuses to silently swap in weak off-pool models that cause rework loops.' },
+        exit3: { badge: '🟢 Mandatory Handoff', cls: 'green', title: 'EXIT 3 · Queen Lifeline Triggered', desc: 'Fires whenever AGY Gemini 5h ≤ 12% or 7d ≤ 8% (even if the other window is unreadable). Stops dispatch immediately.', code: 'queen/scripts/route.py:313-315', why: 'Protects orchestration continuity before the Queen session runs out of quota.' },
+        exit2: { badge: '🔵 Fail-Fast Config', cls: 'blue', title: 'EXIT 2 · Bad Pool Config', desc: 'Aborts immediately if an explicit config path is missing, JSON is broken, or floor numbers are out of 0–100 range.', code: 'queen/scripts/route.py:157-200', why: 'Strict fail-closed contract prevents silently re-enabling paid pools the user turned off.' },
+      },
+      pipeScenarios: {
+        normal: { main: 'EXIT 0 · Picked claude (fable) · score 40.00, ready to dispatch', right: 'queen: ok (5h=78%, 7d=82%)', ranks: [
+          { name: 'Claude · Fable', score: 40.0, col: '#38bdf8', txt: '40.00' },
+          { name: 'Codex · Astra',  score: 12.5, col: '#34d399', txt: '12.50' },
+          { name: 'AGY · Opus 5.5', score: 6.3,  col: '#a78bfa', txt: '6.30 (×0.15)' },
+          { name: 'Devin Fallback', score: 0.5,  col: '#64748b', txt: '0.50 (last)' },
+        ]},
+        cool: { main: 'EXIT 0 · Claude hit 5% cooldown → auto-rerouted to codex (gpt-6.2-astra)', right: 'queen: ok (5h=72%, 7d=80%)', ranks: [
+          { name: 'Codex · Astra',  score: 18.0, col: '#34d399', txt: '18.00 ★' },
+          { name: 'AGY · Opus 5.5', score: 5.4,  col: '#a78bfa', txt: '5.40 (×0.15)' },
+          { name: 'Devin Fallback', score: 0.5,  col: '#64748b', txt: '0.50 (last)' },
+          { name: 'Claude · Fable', score: 0,    col: '#f43f5e', txt: 'cool (3%)' },
+        ]},
+        fallback: { main: 'EXIT 0 · All metered pools in cooldown → unmetered fallback devin (swe-2-1-high)', right: 'queen: throttle (5h=18%, 7d=50%)', ranks: [
+          { name: 'Devin Fallback', score: 0.5,  col: '#f59e0b', txt: '0.50 ★' },
+          { name: 'Claude · Fable', score: 0,    col: '#f43f5e', txt: 'cool (4%)' },
+          { name: 'Codex · Astra',  score: 0,    col: '#f43f5e', txt: 'cool (2%)' },
+          { name: 'AGY · Opus 5.5', score: 0,    col: '#f43f5e', txt: 'cool (5%)' },
+        ]},
+        queen: { main: 'EXIT 3 · Queen hit lifeline (agy_gemini 5h=10% ≤ 12%) → STOP & handoff even with external pools full!', right: 'queen: handoff_required (5h=10%, 7d=48%)', ranks: [
+          { name: 'Claude · Fable', score: 35.0, col: '#64748b', txt: '35.0 (held)' },
+          { name: 'Codex · Astra',  score: 22.0, col: '#64748b', txt: '22.0 (held)' },
+          { name: 'AGY · Queen',    score: 10.0, col: '#f43f5e', txt: '10% ≤ 12% 🚨' },
+        ]},
+        exhaust: { main: 'EXIT 4 · Queen healthy but safe pool exhausted → stop, never downgrade, flag needs-boss', right: 'queen: ok (5h=64%, 7d=70%)', ranks: [
+          { name: 'Claude · Fable', score: 0, col: '#f43f5e', txt: 'cool (4%)' },
+          { name: 'Codex · Astra',  score: 0, col: '#f43f5e', txt: 'cool (3%)' },
+          { name: 'AGY · Opus 5.5', score: 0, col: '#f43f5e', txt: 'cool (5%)' },
+          { name: 'Devin Fallback', score: 0, col: '#64748b', txt: 'disabled' },
+        ]},
+      },
+      channels: [
+        { id: 'claude_fable', label: 'Claude · Fable',            client: 'claude', model: 'fable',                family: 'claude', color: '#f59e0b' },
+        { id: 'agy_opus',     label: 'AGY · Opus 5.5',            client: 'agy',    model: 'claude-opus-5-5-high', family: 'claude', color: '#f59e0b' },
+        { id: 'codex_astra',  label: 'Codex · GPT Astra',         client: 'codex',  model: 'gpt-6.2-astra',        family: 'openai', color: '#10b981' },
+        { id: 'agy_gemini',   label: 'AGY · Gemini 4 Neon',       client: 'agy',    model: 'gemini-4-neon-high',   family: 'gemini', color: '#38bdf8' },
+        { id: 'devin_fusion', label: 'Devin Default (Gemini mix)',client: 'devin',  model: 'fusion-gemini-4-neon', family: 'gemini', color: '#38bdf8' },
+        { id: 'devin_swe',    label: 'Devin · SWE-2.1 (Pinned)',  client: 'devin',  model: 'swe-2-1-high',         family: 'devin',  color: '#a78bfa' },
+      ],
+    },
+
+    zh: {
+      pageTitle: 'muse-swarm · 蜂群选池数学原理互动玩具',
+      brandPill: '选池数学原理玩具',
+      tab0: '1. 什么是蜂群',
+      tab1: '2. 公式直觉动画',
+      tab2: '3. 选池流水线',
+      tab3: '4. 防同源与速查',
+      scrollOn: '分页视图',
+      scrollOff: '滚动全览',
+      themeToLight: '☀️ 浅色',
+      themeToDark: '🌙 深色',
+      langSwitch: '🌐 EN',
+      s0Title: '10 秒看懂：什么是 <code class="mono">muse-swarm</code> 多厂家 AI 蜂群？',
+      s0Sub: '先看全貌，再去下一页亲手玩选池公式——点下方 <b>▶ 演示一轮协作</b> 或点击任意蜂群角色',
+      s0Hero: '一句话：<b>你只交代一次需求，蜂后（Queen）就会按各家 AI 的实时额度余量，挑出最划算的 Claude / Codex / Gemini / Devin 组成“蜂群”并行写代码</b>——每只工蜂在独立工作区干活互不踩脚，写完再派<b>另一家异家族 AI</b>独立验收，全绿才交卷，中途断了也能照着 issue 无缝接手。',
+      playHive: '▶ 演示一轮协作',
+      pauseHive: '⏸ 暂停演示',
+      stepHive: '⏭ 下一步',
+      hb1: '① 发起任务', hb2: '🧑‍💻 老板（你）', hb3: '一句话需求 / issue',
+      hq1: '② 总指挥 · 额度选池', hq2: '👑 蜂后 Queen', hq3: '拆任务 · 跑 route.py', hq4: '控并发 ≤4 · 汇总交卷',
+      hw1a: '③ 工蜂 1 · 独立 worktree', hw1b: '写模块 A · 提交 commit',
+      hw2a: '③ 工蜂 2 · 并行不踩脚',
+      hsc1: '按需侦察 · 查设计漏洞', hsc2: '🔭 侦察蜂 Scout',
+      hg1: '④ 异家族验收 · 合并交卷', hg2: '🛡️ 守卫蜂 Guard', hg3: '换另一家 AI 复跑测试', hg4: 'verdict.py 放行 → 交付',
+      rQueenT: '👑 蜂后 Queen', rQueenB: '总调度',
+      rQueenD: '拆解需求、按额度公式选模型池、管并发与保命线，并在 issue 留痕支持断线接手。',
+      rWorkerT: '🐝 工蜂 Worker', rWorkerB: '主力干活',
+      rWorkerD: '来自不同厂家的强模型（Claude / Codex / AGY），每人独立 Git worktree 并行写码。',
+      rGuardT: '🛡️ 守卫蜂 Guard', rGuardB: '独立验收',
+      rGuardD: '强制使用<b>不同模型家族</b>复跑测试并核对提交号，绝不允许同一家 AI 自己审自己。',
+      rScoutT: '🔭 侦察蜂 Scout', rScoutB: '风险巡检',
+      rScoutD: '按需派出的只读审查员，专门挑设计风险与测试遗漏，同样遵守跨家族隔离原则。',
+      j1T: '第 2 页 · 蜂后怎么挑模型池？',
+      j1S: '拖动水桶与倒计时，拆公式积木亲眼看过期浪费',
+      j2T: '第 3 页 · 选池流水线与 4 类退出码',
+      j2S: '看任务闯 4 道闸门，触发蜂后交接与宁停不降智',
+      j3T: '第 4 页 · 防“自己审自己”演练',
+      j3S: '测跨客户端隐性同源拦截 + 核心阈值速查表',
+
+      s1Title: '30 秒玩懂：蜂后怎么靠一道公式挑 AI 模型池？',
+      s1Sub: '直接在画布上<b>上下拖水位、左右拖重置倒计时</b>，或点右上角按钮<b>拆掉任意一块公式</b>看看怎么翻车',
+      cMinT: '短板水位 <code class="mono">min(5h, 7d)</code>',
+      cMinD: '5 小时桶和 7 天周桶谁更矮就听谁的，绝不被“短期很满、周额度快穿”骗到。',
+      cDivT: '过期紧迫度 <code class="mono">÷ max(h₅, 0.25)</code>',
+      cDivD: '快重置的额度“不用就作废”！优先吃掉快过期的池子，重置后满血复活，总产出白赚一轮。',
+      cAgyT: '蜂后金钟罩 <code class="mono">× 0.15</code>',
+      cAgyD: '蜂后所在的 AGY 储备池刻意打 1.5 折排在后面，让外部池先扛活，保住蜂后不掉线。',
+      fMinL: '① 木桶短板', fDivL: '② 距重置小时数', fAgyL: '③ 蜂后护盾', fPickK: '当前选中优先池',
+      muteOn: '生效中 · 点此拆掉', muteOff: '已静音 · 点此恢复',
+      hMinOn: '取 5h 与 7d 里的较低水位', hMinOff: '已拆掉！只看 5h，无视 7d 见底',
+      hDivOn: '快过期的分高；15min 防除零刹车', hDivOff: '已拆掉！只看谁剩得多，不管过期',
+      hAgyOn: '仅 AGY 池打 1.5 折，外部池为 1', hAgyOff: '已拆掉！工蜂会直接抢光蜂后储备',
+      preLbl: '经典实验局：',
+      pre1: '⏳ 经典过期局（同余量比重置）',
+      pre2: '🪣 木桶短板局（5h 满但 7d 见底）',
+      pre3: '🛡️ 蜂后保卫战（试拆 0.15 护盾）',
+      pre4: '🛑 防除零刹车（倒计时 < 15m）',
+      playSim: '▶ 播放 4 小时快进', pauseSim: '⏸ 暂停快进', replaySim: '▶ 重新播放 4h',
+      btnReset: '↺ 重置',
+      dragHint: '🖱️ 直接拖动水桶液面或底部时钟圆点',
+      allCoolPick: '全池冷却 (EXIT 4)',
+      poolNames: { claude: 'Claude · Fable', codex: 'Codex · Astra', agy: 'AGY · 蜂后储备' },
+      badgeCool: '❄️ 冷却出局', badgeWin: '👑 优先选中', badgeShield: '🛡️ ×0.15 保护', badgeStandby: '候补',
+      tank5h: '5h 桶 ↕', tank7d: '7d 桶 ↕', finalScore: '最终得分',
+      resetLabel: (h) => h < 0.25 ? `⏳ 距 5h 重置：${Math.round(h * 60)}分钟（左右拖）` : `⏳ 距 5h 重置：${h.toFixed(2)}h（左右拖）`,
+      brakeExpr: (expr) => `🛑 0.25h 防除零挡板生效 → ${expr}`,
+      coolExpr: '撞 5% 冷却线',
+      clockTxt: (t) => `模拟时钟：${t.toFixed(1)}h / 4.0h`,
+      doneTxt: (d) => `累计完成工作量：${Math.round(d)}%`,
+      wasteTxt: (w) => `过期白白浪费：${Math.round(w)}%`,
+      cmpFull: (w) => `✅ 完整公式运行中：已吃净快重置额度，浪费仅 ${Math.round(w)}%`,
+      cmpDiffBad: (diff) => `⚠️ 相比完整公式多浪费了 ${diff}% 过期额度！`,
+      cmpDiffRef: (rw, sw) => `⚠️ 完整公式参考浪费 ${Math.round(rw)}%（当前 ${Math.round(sw)}%）`,
+      alarmMin: (name) => `💥 拆掉 min() 翻车：${name} 的 7d 周额度被打穿冷却！`,
+      alarmAgy: '🚨 拆掉 0.15 护盾翻车：蜂后储备跌破 12%，触发 EXIT 3 全军停机！',
+      fl7d: '💥 7d 被打穿！',
+      flQueen: '🚨 蜂后见底停机！',
+      flWaste: (n) => `浪费 ${n}% 过期额度!`,
+      flReset: '✨ 叮！重置满血 100%',
+      presetTips: {
+        expire: 'Codex 剩得更多 (48% > 38%)，但 Claude 1h 后就重置！试试点“▶ 播放”，再拆掉“② 距重置小时数”对比浪费！',
+        short: 'Claude 的 5h 桶高达 90%，但 7d 周桶只剩 11%！试着点上方“① 木桶短板”拆掉 min() 再播放看它怎么撞墙。',
+        queen: 'AGY 池又多又快重置，全靠 ×0.15 金钟罩压在后面！试着拆掉“③ 蜂后护盾”再播放，1 小时就触发 EXIT 3 停机！',
+        brake: 'Claude 只剩 6 分钟 (0.10h) 重置，0.25h 挡板踩下刹车：分母锁定 0.25h 防止除以极小数导致分数爆炸！',
+      },
+
+      s2Title: '完整选池流水线：一道任务如何闯过 4 道硬闸？',
+      s2Sub: '点上方剧本看水流改道与退出码；点击画布中任意模块节点，右侧透视源码与真实阈值',
+      scN: '✅ 正常选池 (EXIT 0)',
+      scC: '❄️ Claude 撞 5% 冷却切池 (EXIT 0)',
+      scF: '🪂 计量池全冷却 → Devin 兜底 (EXIT 0)',
+      scQ: '🚨 蜂后见底强制交接 (EXIT 3)',
+      scE: '⛔ 全安全池耗尽 · 宁停不降智 (EXIT 4)',
+      np1: '🟢 安全模型池', np2: '角色 · 锁定模型 · 5%线',
+      nq1: '🔵 实时探针', nq2: '采集 5h / 7d / 重置点',
+      nf1: '① 资格与防同源', nf2: '家族 / 角色过滤', nf3: '--exclude-family 剔同源',
+      nc1: '② 冷却底线闸', nc2: '5h ≤ 5% 或 7d ≤ 5%', nc3: '触线即 cooldown 出局',
+      ns1: '③ 过期压力打分 & 排序', ns2: '计量池 > 兜底(0.5) > 分数',
+      nl1: '④ 蜂后生命线总闸',
+      nx0a: '✅ EXIT 0 · 派工放行', nx0b: '经 gate.py 负载闸 → run.py',
+      nx4a: '⛔ EXIT 4 · 宁停不降智', nx4b: '存档 + needs-boss 等恢复',
+      nx3: '🚨 EXIT 3 交接',
+      nx2a: 'EXIT 2 坏配置', nx2b: '绝不静默回退',
+      insLbl1: '一句话大白话', insLbl2: '源码定位与设计理由', insLbl3: '当前剧本各池实时得分',
+
+      s3Title: '防“自己审自己”极简演练 & 核心阈值速查',
+      s3Sub: '换了客户端也可能还是同一家模型——选一只工蜂、选一只守卫蜂，立刻看 <code class="mono">resolve_family()</code> 放不放行',
+      gCardT: '🛡️ 跨家族合并闸演练（verdict.py）',
+      gCardB: '唯一真相源: route.resolve_family',
+      gStep1: '① 本轮写代码的工蜂（点击切换）：',
+      gStep2: '② 派来验收的守卫蜂（点击切换）：',
+      gSvgW: '工蜂家族', gSvgG: '守卫蜂家族',
+      gMidOk: '✅ 跨家族放行', gMidBad: '🚫 同源拦截',
+      gTrapLbl: '经典隐性同源陷阱：',
+      gTrap1: '⚠️ Claude + AGY Opus',
+      gTrap2: '⚠️ AGY Gemini + Devin 默认档',
+      gTrap3: '✅ AGY Gemini + Devin SWE-2.1',
+      gPass: (wf, gf) => `✅ PASS 允许合并：工蜂 (${wf}) 与守卫蜂 (${gf}) 严格跨家族独立复核。`,
+      gBlockCross: (wc, gc, f) => `🚫 BLOCKED：虽然换了客户端（${wc} → ${gc}），但模型底层同属 ${f} 家族，构成隐性同源！`,
+      gBlockSame: (f) => `🚫 BLOCKED：工蜂与守卫蜂同属 ${f} 家族，禁止自己审自己！`,
+
+      tCardT: '📋 核心组件归属与硬阈值速查', tCardB: '源码核实',
+      th1: '模块 / 机制', th2: '归属', th3: '核心阈值与规则', th4: '源码位置',
+      r1Name: '过期压力打分', r1Type: '🟣 数学',
+      r1Desc: '<code>min(r5h, r7d) / max(h5, 0.25)</code>；AGY 乘 <code>0.15</code>；单窗缺失时 7d 除 <code>24.0</code>',
+      r2Name: '冷却线与兜底', r2Type: '🟢 路由',
+      r2Desc: '默认 <code>5h ≤ 5%</code> 或 <code>7d ≤ 5%</code> 冷却；无读数 <code>devin = 0.5</code> 仅作末位兜底',
+      r3Name: '蜂后生命线', r3Type: '🟢 保命',
+      r3Desc: '<code>agy_gemini</code> <code>5h ≤ 20%</code> 节流；<code>5h ≤ 12%</code> 或 <code>7d ≤ 8%</code> 触发 <b>EXIT 3</b> 停派交接',
+      r4Name: '跨家族真相源', r4Type: '🟢 合并闸',
+      r4Desc: '<code>resolve_family()</code> 统一归类，<code>claude</code> 与 <code>agy_claude</code> 均属 <code>claude</code>；全轮工蜂家族均需避开',
+      r5Name: '宿主机负载闸', r5Type: '🔵 运维',
+      r5Desc: '派工前实测 CPU/内存/IO，并行重任务上限 <code>≤ 4</code>，缺脚本即报错停派',
+      footL: '⌨️ 键盘 <b>← / →</b> 翻页 · 全部常数、公式与退出码核对自 <code>queen/scripts/route.py</code> 与 <code>verdict.py</code>',
+      footR: '离线单文件 · 零外部依赖 · 基于 Antigravity (AGY) 构建',
+
+      hiveSteps: [
+        { text: '<b>步骤 1 / 4 · 老板派单：</b>你只需在对话框或 issue 里交代一次目标，不用手动操心该切哪家 AI、谁的额度快刷新。', tag: 'queen/SKILL.md · 发起与接手' },
+        { text: '<b>步骤 2 / 4 · 蜂后拆活 &amp; 数学选池：</b>蜂后把大需求拆成互不重叠的子任务，运行 <code class="mono">route.py</code> 按 5h/7d 过期压力挑出最划算的强模型池（下一页就能亲手玩！）。', tag: 'queen/scripts/route.py + gate.py' },
+        { text: '<b>步骤 3 / 4 · 多厂家工蜂并行干活：</b>Claude、Codex、AGY 等不同厂家的工蜂各自在独立 Git worktree 里写代码、跑单测、提交 commit，互不踩脚；必要时派侦察蜂查设计漏洞。', tag: 'queen/scripts/run.py + status.py' },
+        { text: '<b>步骤 4 / 4 · 异家族守卫独立验收交卷：</b>强制排除工蜂所在家族，换另一家 AI（如 Codex / Devin SWE-2.1 / Gemini）独立复跑验收，<code class="mono">verdict.py</code> 全绿才合并交付！', tag: 'queen/scripts/verdict.py · 跨家族合并闸' },
+      ],
+      nodeDocs: {
+        pool: { badge: '🟢 安全模型池配置', cls: 'green', title: 'model-pool.json（有序强池名册）', desc: '本机私有配置文件，定义每个强模型通道的角色白名单、锁定模型 ID、启用状态以及 5h/7d 冷却底线（默认 5%）。', code: 'queen/scripts/route.py:105-200', why: '显式指定路径不存在、写坏或冷却线不是 0–100 有限数 → 立即 EXIT 2 报错，绝不静默回退把关掉的池重新打开。' },
+        quota: { badge: '🔵 实时额度探针', cls: 'blue', title: 'quota.py --hive-json', desc: '读取 Claude、Codex、Antigravity (Gemini / Claude) 的实时 5h 与 7d 剩余百分比以及下一次 5h 重置时间。', code: 'queen/scripts/route.py:243-277', why: '单窗缺读数时自动降级（缺 5h 用 7d/24，缺 7d 用 5h/h5），双窗全缺则除无读数兜底外判不可用。' },
+        filter: { badge: '🟣 硬约束过滤', cls: 'purple', title: '资格与防同源过滤（--exclude-family）', desc: '按角色、启用状态和模型家族剔除不合规通道。所有标识去空白转小写比对，避免写个空格绕过审查。', code: 'queen/scripts/route.py:345-355', why: '守卫蜂/侦察蜂强制传 --exclude-family 排除工蜂家族，同家族不同客户端一并剔除。' },
+        cool: { badge: '🟣 冷却保护闸', cls: 'purple', title: '5h ≤ 5% 或 7d ≤ 5% 冷却线', desc: '只要 5 小时或 7 天任一已读窗口触及冷却底线，通道立刻标为 cooldown 出局，不再参与打分。', code: 'queen/scripts/route.py:293-295', why: '留出 5% 安全垫，避免跑一半撞限流中途崩断。' },
+        score: { badge: '🟣 零参数数学规则', cls: 'purple', title: 'score_pool() + _rank_key()', desc: '按 min(r5h, r7d) / max(h5, 0.25) 计算过期压力，AGY 通道乘 0.15 保护系数；排序时计量池严格压过无读数兜底。', code: 'queen/scripts/route.py:280-328', why: '三层排序键：(合规, 非无读数兜底, 分数)，同分稳定保持 model-pool.json 配置顺位。' },
+        lifeline: { badge: '🟢 蜂后保命总闸', cls: 'green', title: 'queen_health() 生命线检查', desc: '检查蜂后自己（agy_gemini）的水位：5h ≤ 20% 节流提示；5h ≤ 12% 或 7d ≤ 8% 直接拉响 EXIT 3 停派。', code: 'queen/scripts/route.py:309-321', why: '即便外部工蜂池还很充裕，蜂后见底也必须优先收口写交接单，防止失联。' },
+        exit0: { badge: '🟢 正常派工出口', cls: 'green', title: 'EXIT 0 · 选定最优强模型', desc: '返回冠军通道和锁定模型 ID，随后依次过 wait_gate.py / gate.py 负载闸并由 run.py 启动客户端。', code: 'queen/scripts/route.py:375-378', why: '常规池内派工按常驻预授权直接执行，在本轮阵容或 PR 留痕。' },
+        exit4: { badge: '🟣 质量红线出口', cls: 'purple', title: 'EXIT 4 · 宁停不降智', desc: '蜂后正常但所有安全强池都被筛光或进冷却。停派、提交推送、写交接单并挂 needs-boss。', code: 'queen/scripts/route.py:365-378', why: '绝不悄悄换成池外弱模型硬跑，避免返工和静默劣化。' },
+        exit3: { badge: '🟢 强制交接出口', cls: 'green', title: 'EXIT 3 · 蜂后触线交接', desc: 'AGY Gemini 的 5h ≤ 12% 或 7d ≤ 8%（任一已读窗口触线即触发），立即停派并移交下一位蜂后。', code: 'queen/scripts/route.py:313-315', why: '保命优先级高于选池，给蜂后留出最后几轮整理现场与推送代码的额度。' },
+        exit2: { badge: '🔵 快速失败出口', cls: 'blue', title: 'EXIT 2 · 坏配置拒跑', desc: '显式指定的配置文件缺失、JSON 语法错误或冷却线越界时直接报错退出。', code: 'queen/scripts/route.py:157-200', why: '拒绝静默回退到内置默认配置，防止误开用户手动关闭的付费通道。' },
+      },
+      pipeScenarios: {
+        normal: { main: 'EXIT 0 · 选中 claude (fable) · 得分 40.00，正常派工', right: 'queen: ok (5h=78%, 7d=82%)', ranks: [
+          { name: 'Claude · Fable', score: 40.0, col: '#38bdf8', txt: '40.00' },
+          { name: 'Codex · Astra',  score: 12.5, col: '#34d399', txt: '12.50' },
+          { name: 'AGY · Opus 5.5', score: 6.3,  col: '#a78bfa', txt: '6.30 (×0.15)' },
+          { name: 'Devin · 兜底',   score: 0.5,  col: '#64748b', txt: '0.50 (末位)' },
+        ]},
+        cool: { main: 'EXIT 0 · Claude 撞 5% 冷却出局 → 自动切池到 codex (gpt-6.2-astra)', right: 'queen: ok (5h=72%, 7d=80%)', ranks: [
+          { name: 'Codex · Astra',  score: 18.0, col: '#34d399', txt: '18.00 ★' },
+          { name: 'AGY · Opus 5.5', score: 5.4,  col: '#a78bfa', txt: '5.40 (×0.15)' },
+          { name: 'Devin · 兜底',   score: 0.5,  col: '#64748b', txt: '0.50 (末位)' },
+          { name: 'Claude · Fable', score: 0,    col: '#f43f5e', txt: '冷却 (3%)' },
+        ]},
+        fallback: { main: 'EXIT 0 · 所有计量池均已冷却 → 启用无读数末位兜底 devin (swe-2-1-high)', right: 'queen: throttle (5h=18%, 7d=50%)', ranks: [
+          { name: 'Devin · 兜底',   score: 0.5,  col: '#f59e0b', txt: '0.50 ★兜底' },
+          { name: 'Claude · Fable', score: 0,    col: '#f43f5e', txt: '冷却 (4%)' },
+          { name: 'Codex · Astra',  score: 0,    col: '#f43f5e', txt: '冷却 (2%)' },
+          { name: 'AGY · Opus 5.5', score: 0,    col: '#f43f5e', txt: '冷却 (5%)' },
+        ]},
+        queen: { main: 'EXIT 3 · 蜂后触保命线 (agy_gemini 5h=10% ≤ 12%) → 哪怕外部池满血也立刻停派交接！', right: 'queen: handoff_required (5h=10%, 7d=48%)', ranks: [
+          { name: 'Claude · Fable', score: 35.0, col: '#64748b', txt: '35.0 (被拦)' },
+          { name: 'Codex · Astra',  score: 22.0, col: '#64748b', txt: '22.0 (被拦)' },
+          { name: 'AGY · 蜂后水位', score: 10.0, col: '#f43f5e', txt: '10% ≤ 12% 🚨' },
+        ]},
+        exhaust: { main: 'EXIT 4 · 蜂后正常但全安全池耗尽 → 宁停不降智，存档挂 needs-boss', right: 'queen: ok (5h=64%, 7d=70%)', ranks: [
+          { name: 'Claude · Fable', score: 0, col: '#f43f5e', txt: '冷却 (4%)' },
+          { name: 'Codex · Astra',  score: 0, col: '#f43f5e', txt: '冷却 (3%)' },
+          { name: 'AGY · Opus 5.5', score: 0, col: '#f43f5e', txt: '冷却 (5%)' },
+          { name: 'Devin · 兜底',   score: 0, col: '#64748b', txt: 'disabled' },
+        ]},
+      },
+      channels: [
+        { id: 'claude_fable', label: 'Claude · Fable',          client: 'claude', model: 'fable',                family: 'claude', color: '#f59e0b' },
+        { id: 'agy_opus',     label: 'AGY · Opus 5.5',          client: 'agy',    model: 'claude-opus-5-5-high', family: 'claude', color: '#f59e0b' },
+        { id: 'codex_astra',  label: 'Codex · GPT Astra',       client: 'codex',  model: 'gpt-6.2-astra',        family: 'openai', color: '#10b981' },
+        { id: 'agy_gemini',   label: 'AGY · Gemini 4 Neon',     client: 'agy',    model: 'gemini-4-neon-high',   family: 'gemini', color: '#38bdf8' },
+        { id: 'devin_fusion', label: 'Devin 默认 (Gemini混合)', client: 'devin',  model: 'fusion-gemini-4-neon', family: 'gemini', color: '#38bdf8' },
+        { id: 'devin_swe',    label: 'Devin · SWE-2.1 (锁定)',  client: 'devin',  model: 'swe-2-1-high',         family: 'devin',  color: '#a78bfa' },
+      ],
+    },
+  };
+
+  function T() { return I18N[lang]; }
+
+  /* ==================== DECK NAVIGATION & THEME ==================== */
+  const slides = [
+    document.getElementById('slide0'),
+    document.getElementById('slide1'),
+    document.getElementById('slide2'),
+    document.getElementById('slide3'),
+  ];
+  const navTabs = Array.from(document.querySelectorAll('.nav-tab'));
+  let curSlide = 0;
+
+  function showSlide(idx) {
+    curSlide = (idx + slides.length) % slides.length;
+    slides.forEach((el, i) => el.classList.toggle('active', i === curSlide));
+    navTabs.forEach((b, i) => b.classList.toggle('active', i === curSlide));
+    if (curSlide === 1) resizeCanvas();
+  }
+
+  navTabs.forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.body.classList.remove('scroll-mode');
+      const bs = document.getElementById('btnScrollMode');
+      bs.classList.remove('on');
+      bs.textContent = T().scrollOff;
+      showSlide(Number(btn.dataset.slide));
+    });
+  });
+  document.getElementById('btnPrev').addEventListener('click', () => showSlide(curSlide - 1));
+  document.getElementById('btnNext').addEventListener('click', () => showSlide(curSlide + 1));
+  document.addEventListener('keydown', (e) => {
+    if (document.body.classList.contains('scroll-mode')) return;
+    if (e.key === 'ArrowRight') showSlide(curSlide + 1);
+    else if (e.key === 'ArrowLeft') showSlide(curSlide - 1);
+  });
+
+  const btnScroll = document.getElementById('btnScrollMode');
+  btnScroll.addEventListener('click', () => {
+    const on = document.body.classList.toggle('scroll-mode');
+    btnScroll.classList.toggle('on', on);
+    btnScroll.textContent = on ? T().scrollOn : T().scrollOff;
+    resizeCanvas();
+  });
+
+  const btnTheme = document.getElementById('btnTheme');
+  btnTheme.addEventListener('click', () => {
+    const root = document.documentElement;
+    const isDark = root.getAttribute('data-theme') !== 'light';
+    root.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    btnTheme.textContent = isDark ? T().themeToDark : T().themeToLight;
+  });
+
+  /* ==================== SLIDE 0: HIVE OVERVIEW STORY ==================== */
+  const HIVE_GRAPH = [
+    { edges: ['he_boss_q'], lit: { hn_boss: 'lit-ok', hn_queen: 'selected' }, roles: ['rcQueen'] },
+    { edges: ['he_boss_q', 'he_q_w1', 'he_q_w2', 'he_q_sc'], lit: { hn_queen: 'lit-warn' }, roles: ['rcQueen'] },
+    { edges: ['he_q_w1', 'he_q_w2', 'he_q_sc'], lit: { hn_w1: 'lit-ok', hn_w2: 'lit-ok', hn_scout: 'selected' }, roles: ['rcWorker', 'rcScout'] },
+    { edges: ['he_w1_g', 'he_w2_g', 'he_sc_g'], lit: { hn_guard: 'lit-ok' }, roles: ['rcGuard'] },
+  ];
+
+  let hiveStep = 0;
+  let hiveTimer = null;
+
+  function setHiveStep(idx) {
+    hiveStep = (idx + HIVE_GRAPH.length) % HIVE_GRAPH.length;
+    const g = HIVE_GRAPH[hiveStep];
+    const copy = T().hiveSteps[hiveStep];
+    document.getElementById('hiveStepText').innerHTML = copy.text;
+    document.getElementById('hiveStepTag').textContent = copy.tag;
+
+    document.querySelectorAll('#hiveSvg .edge').forEach(e => e.classList.remove('active'));
+    g.edges.forEach(id => document.getElementById(id).classList.add('active'));
+
+    document.querySelectorAll('#hiveSvg .node-g').forEach(n => {
+      n.classList.remove('lit-ok', 'lit-warn', 'lit-crit', 'selected');
+      if (g.lit[n.id]) n.classList.add(g.lit[n.id]);
+    });
+
+    ['rcQueen', 'rcWorker', 'rcGuard', 'rcScout'].forEach(id => {
+      document.getElementById(id).classList.toggle('active', g.roles.includes(id));
+    });
+  }
+
+  function stopHivePlay() {
+    if (hiveTimer) {
+      clearInterval(hiveTimer);
+      hiveTimer = null;
+    }
+    const btn = document.getElementById('btnPlayHive');
+    btn.classList.remove('running');
+    btn.textContent = T().playHive;
+  }
+
+  document.getElementById('btnPlayHive').addEventListener('click', () => {
+    if (hiveTimer) {
+      stopHivePlay();
+      return;
+    }
+    const btn = document.getElementById('btnPlayHive');
+    btn.classList.add('running');
+    btn.textContent = T().pauseHive;
+    setHiveStep(0);
+    hiveTimer = setInterval(() => {
+      if (hiveStep >= HIVE_GRAPH.length - 1) {
+        stopHivePlay();
+        return;
+      }
+      setHiveStep(hiveStep + 1);
+    }, 1800);
+  });
+
+  document.getElementById('btnStepHive').addEventListener('click', () => {
+    stopHivePlay();
+    setHiveStep(hiveStep + 1);
+  });
+
+  document.querySelectorAll('#hiveSvg .node-g, .role-card').forEach(el => {
+    el.addEventListener('click', () => {
+      stopHivePlay();
+      setHiveStep(Number(el.dataset.hstep));
+    });
+  });
+
+  document.getElementById('jumpSlide1').addEventListener('click', () => showSlide(1));
+  document.getElementById('jumpSlide2').addEventListener('click', () => showSlide(2));
+  document.getElementById('jumpSlide3').addEventListener('click', () => showSlide(3));
+
+  /* ==================== SLIDE 1: INTERACTIVE FORMULA PLAYGROUND ==================== */
+  const FLOOR = 5;
+  const AGY_W = 0.15;
+  const BURN_RATE_PER_HR = 36;
+
+  const PRESETS = {
+    expire: [
+      { id: 'claude', client: 'claude', color: '#38bdf8', r5: 38, r7: 78, h5: 1.0 },
+      { id: 'codex',  client: 'codex',  color: '#34d399', r5: 48, r7: 78, h5: 4.0 },
+      { id: 'agy',    client: 'agy',    color: '#a78bfa', r5: 72, r7: 80, h5: 1.5 },
+    ],
+    short: [
+      { id: 'claude', client: 'claude', color: '#38bdf8', r5: 90, r7: 11, h5: 1.5 },
+      { id: 'codex',  client: 'codex',  color: '#34d399', r5: 56, r7: 62, h5: 2.0 },
+      { id: 'agy',    client: 'agy',    color: '#a78bfa', r5: 68, r7: 74, h5: 2.0 },
+    ],
+    queen: [
+      { id: 'claude', client: 'claude', color: '#38bdf8', r5: 46, r7: 65, h5: 2.5 },
+      { id: 'codex',  client: 'codex',  color: '#34d399', r5: 38, r7: 60, h5: 3.0 },
+      { id: 'agy',    client: 'agy',    color: '#a78bfa', r5: 52, r7: 65, h5: 2.0 },
+    ],
+    brake: [
+      { id: 'claude', client: 'claude', color: '#38bdf8', r5: 18, r7: 65, h5: 0.10 },
+      { id: 'codex',  client: 'codex',  color: '#34d399', r5: 75, r7: 80, h5: 1.25 },
+      { id: 'agy',    client: 'agy',    color: '#a78bfa', r5: 70, r7: 78, h5: 2.0 },
+    ],
+  };
+
+  let curPresetKey = 'expire';
+  const toggles = { min: true, div: true, agy: true };
+  let hoveredPart = null;
+
+  let simPools = [];
+  let refPools = [];
+  let simTime = 0;
+  let simRunning = false;
+  let simDone = 0;
+  let simWaste = 0;
+  let refDone = 0;
+  let refWaste = 0;
+  let simAlarmKey = null; // null | { kind: 'min', poolId } | { kind: 'agy' }
+  let floaters = [];
+  let wavePhase = 0;
+  let dragTarget = null;
+  let hitZones = [];
+
+  function clonePools(src) { return src.map(p => ({ ...p })); }
+
+  function calcScore(pool, cfg) {
+    if (pool.r5 <= FLOOR || pool.r7 <= FLOOR) {
+      return { score: -1, eff: 0, denom: Math.max(pool.h5, 0.25), braked: pool.h5 < 0.25, cool: true, expr: T().coolExpr };
+    }
+    const eff = cfg.min ? Math.min(pool.r5, pool.r7) : pool.r5;
+    const braked = cfg.div && pool.h5 < 0.25;
+    const denom = cfg.div ? Math.max(pool.h5, 0.25) : 1.0;
+    let sc = eff / denom;
+    const agyFactor = (pool.client === 'agy' && cfg.agy) ? AGY_W : 1.0;
+    sc *= agyFactor;
+    const score = Math.max(Math.round(sc * 100) / 100, 0.01);
+    const numStr = cfg.min ? `min(${Math.round(pool.r5)},${Math.round(pool.r7)})` : `${Math.round(pool.r5)}`;
+    const denStr = cfg.div ? ` ÷ ${denom.toFixed(2)}h` : '';
+    const wStr = (pool.client === 'agy' && cfg.agy) ? ' × 0.15' : '';
+    return { score, eff, denom, braked, cool: false, expr: `${numStr}${denStr}${wStr} = ${score.toFixed(2)}` };
+  }
+
+  function pickWinner(pools, cfg) {
+    let bestIdx = -1;
+    let bestScore = -1;
+    const scored = pools.map((p, i) => {
+      const s = calcScore(p, cfg);
+      if (s.score > bestScore) { bestScore = s.score; bestIdx = i; }
+      return s;
+    });
+    return { bestIdx, scored };
+  }
+
+  function loadPreset(key) {
+    curPresetKey = key;
+    simRunning = false;
+    simTime = 0;
+    simDone = 0;
+    simWaste = 0;
+    refDone = 0;
+    refWaste = 0;
+    simAlarmKey = null;
+    floaters = [];
+    simPools = clonePools(PRESETS[key]);
+    refPools = clonePools(PRESETS[key]);
+    ['preExpire', 'preShort', 'preQueen', 'preBrake'].forEach(id => document.getElementById(id).classList.remove('active'));
+    const mapId = { expire: 'preExpire', short: 'preShort', queen: 'preQueen', brake: 'preBrake' };
+    document.getElementById(mapId[key]).classList.add('active');
+    updatePlayBtn();
+    updateFormulaUI();
+  }
+
+  function addFloater(x, y, text, color) {
+    floaters.push({ x, y, text, color, life: 1.0 });
+  }
+
+  function advanceOneModel(pools, cfg, dtHours, isMain) {
+    const { bestIdx } = pickWinner(pools, cfg);
+    let doneDelta = 0;
+    let wasteDelta = 0;
+
+    if (bestIdx >= 0) {
+      const p = pools[bestIdx];
+      const use = Math.min(BURN_RATE_PER_HR * dtHours, Math.max(0, p.r5 - FLOOR + 0.1));
+      p.r5 = Math.max(0, p.r5 - use);
+      p.r7 = Math.max(0, p.r7 - use * 0.45);
+      doneDelta += use;
+
+      if (isMain) {
+        if (!cfg.min && p.r7 <= FLOOR && !simAlarmKey) {
+          simAlarmKey = { kind: 'min', poolId: p.id };
+          const z = hitZones[bestIdx];
+          if (z) addFloater(z.cx, z.top + 28, T().fl7d, '#fb7185');
+        }
+        if (p.client === 'agy' && !cfg.agy && p.r5 <= 12 && !simAlarmKey) {
+          simAlarmKey = { kind: 'agy' };
+          const z = hitZones[bestIdx];
+          if (z) addFloater(z.cx, z.top + 28, T().flQueen, '#fb7185');
+        }
+      }
+    }
+
+    pools.forEach((p, idx) => {
+      p.h5 -= dtHours;
+      if (p.h5 <= 0) {
+        const leftover = Math.max(0, p.r5 - FLOOR);
+        if (leftover >= 2) {
+          wasteDelta += leftover;
+          if (isMain) {
+            const z = hitZones[idx];
+            if (z) addFloater(z.cx, z.top + 18, T().flWaste(Math.round(leftover)), '#fb7185');
+          }
+        } else if (isMain) {
+          const z = hitZones[idx];
+          if (z) addFloater(z.cx, z.top + 18, T().flReset, '#34d399');
+        }
+        p.r5 = 100;
+        p.h5 = 5.0;
+      }
+    });
+
+    return { doneDelta, wasteDelta };
+  }
+
+  function stepSimulation(dtHours) {
+    if (simTime >= 4.0) return;
+    const step = Math.min(dtHours, 4.0 - simTime);
+    const m = advanceOneModel(simPools, toggles, step, true);
+    const r = advanceOneModel(refPools, { min: true, div: true, agy: true }, step, false);
+    simTime = Math.min(4.0, simTime + step);
+    simDone += m.doneDelta;
+    simWaste += m.wasteDelta;
+    refDone += r.doneDelta;
+    refWaste += r.wasteDelta;
+    if (simTime >= 4.0) {
+      simRunning = false;
+      updatePlayBtn();
+    }
+    updateFormulaUI();
+  }
+
+  function updatePlayBtn() {
+    const btn = document.getElementById('btnPlaySim');
+    btn.classList.toggle('running', simRunning);
+    btn.textContent = simRunning ? T().pauseSim : (simTime >= 4.0 ? T().replaySim : T().playSim);
+  }
+
+  function updateFormulaUI() {
+    const t = T();
+    const blocks = [
+      { key: 'min', blk: 'blkMin', btn: 'muteMin', hint: 'hintMin', ic: 'intMin', onHint: t.hMinOn, offHint: t.hMinOff },
+      { key: 'div', blk: 'blkDiv', btn: 'muteDiv', hint: 'hintDiv', ic: 'intDiv', onHint: t.hDivOn, offHint: t.hDivOff },
+      { key: 'agy', blk: 'blkAgy', btn: 'muteAgy', hint: 'hintAgy', ic: 'intAgy', onHint: t.hAgyOn, offHint: t.hAgyOff },
+    ];
+    blocks.forEach(b => {
+      const on = toggles[b.key];
+      document.getElementById(b.blk).classList.toggle('muted', !on);
+      document.getElementById(b.blk).classList.toggle('hovered', hoveredPart === b.key);
+      document.getElementById(b.ic).classList.toggle('hi', hoveredPart === b.key);
+      document.getElementById(b.btn).textContent = on ? t.muteOn : t.muteOff;
+      document.getElementById(b.hint).textContent = on ? b.onHint : b.offHint;
+    });
+
+    const { bestIdx, scored } = pickWinner(simPools, toggles);
+    const box = document.getElementById('formulaPickBox');
+    const txt = document.getElementById('formulaPickText');
+    if (bestIdx >= 0) {
+      const p = simPools[bestIdx];
+      const shortName = t.poolNames[p.id].split(' · ')[0];
+      txt.textContent = `${shortName} · ${scored[bestIdx].score.toFixed(2)}`;
+      box.classList.toggle('warn', Boolean(simAlarmKey));
+    } else {
+      txt.textContent = t.allCoolPick;
+      box.classList.add('warn');
+    }
+
+    document.getElementById('simClock').textContent = t.clockTxt(simTime);
+    document.getElementById('simDone').textContent = t.doneTxt(simDone);
+    const wasteEl = document.getElementById('simWaste');
+    wasteEl.textContent = t.wasteTxt(simWaste);
+    wasteEl.className = 'metric-pill ' + (simWaste >= 15 ? 'bad' : 'good');
+
+    const cmpEl = document.getElementById('simCompare');
+    if (simAlarmKey) {
+      cmpEl.textContent = simAlarmKey.kind === 'min'
+        ? t.alarmMin(t.poolNames[simAlarmKey.poolId])
+        : t.alarmAgy;
+      cmpEl.className = 'metric-pill bad';
+    } else if (simTime > 0.1) {
+      const allOn = toggles.min && toggles.div && toggles.agy;
+      if (allOn) {
+        cmpEl.textContent = t.cmpFull(simWaste);
+        cmpEl.className = 'metric-pill good';
+      } else {
+        const diffWaste = Math.round(simWaste - refWaste);
+        cmpEl.textContent = diffWaste > 3 ? t.cmpDiffBad(diffWaste) : t.cmpDiffRef(refWaste, simWaste);
+        cmpEl.className = 'metric-pill ' + (diffWaste > 3 ? 'bad' : 'info');
+      }
+    } else {
+      cmpEl.textContent = t.presetTips[curPresetKey];
+      cmpEl.className = 'metric-pill';
+    }
+  }
+
+  [
+    ['blkMin', 'muteMin', 'min'],
+    ['blkDiv', 'muteDiv', 'div'],
+    ['blkAgy', 'muteAgy', 'agy'],
+  ].forEach(([blkId, btnId, key]) => {
+    const blk = document.getElementById(blkId);
+    const btn = document.getElementById(btnId);
+    const toggleFn = (e) => {
+      e.stopPropagation();
+      toggles[key] = !toggles[key];
+      simAlarmKey = null;
+      updateFormulaUI();
+    };
+    btn.addEventListener('click', toggleFn);
+    blk.addEventListener('click', toggleFn);
+    blk.addEventListener('mouseenter', () => { hoveredPart = key; updateFormulaUI(); });
+    blk.addEventListener('mouseleave', () => { hoveredPart = null; updateFormulaUI(); });
+  });
+
+  document.getElementById('preExpire').addEventListener('click', () => loadPreset('expire'));
+  document.getElementById('preShort').addEventListener('click', () => loadPreset('short'));
+  document.getElementById('preQueen').addEventListener('click', () => loadPreset('queen'));
+  document.getElementById('preBrake').addEventListener('click', () => loadPreset('brake'));
+
+  document.getElementById('btnPlaySim').addEventListener('click', () => {
+    if (simTime >= 4.0) {
+      const savedToggles = { ...toggles };
+      loadPreset(curPresetKey);
+      Object.assign(toggles, savedToggles);
+      simRunning = true;
+    } else {
+      simRunning = !simRunning;
+    }
+    updatePlayBtn();
+    updateFormulaUI();
+  });
+  document.getElementById('btnStepSim').addEventListener('click', () => {
+    simRunning = false;
+    updatePlayBtn();
+    stepSimulation(0.5);
+  });
+  document.getElementById('btnResetSim').addEventListener('click', () => loadPreset(curPresetKey));
+
+  /* ==================== CANVAS DRAWING & DIRECT POINTER DRAG ==================== */
+  const canvas = document.getElementById('formulaCanvas');
+  const ctx = canvas.getContext('2d');
+  let cssW = 1280, cssH = 390;
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cssW = rect.width;
+    cssH = 390;
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+
+  function roundRectPath(c, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c.beginPath();
+    c.moveTo(x + rr, y);
+    c.arcTo(x + w, y, x + w, y + h, rr);
+    c.arcTo(x + w, y + h, x, y + h, rr);
+    c.arcTo(x, y + h, x, y, rr);
+    c.arcTo(x, y, x + w, y, rr);
+    c.closePath();
+  }
+
+  function drawFormulaCanvas() {
+    const t = T();
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+    ctx.lineWidth = 1;
+    for (let x = 0; x < cssW; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, cssH); ctx.stroke(); }
+    for (let y = 0; y < cssH; y += 36) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cssW, y); ctx.stroke(); }
+
+    const { bestIdx, scored } = pickWinner(simPools, toggles);
+    const maxScore = Math.max(10, ...scored.map(s => Math.max(0, s.score)));
+    const padX = Math.max(18, cssW * 0.028);
+    const gap = Math.max(16, cssW * 0.022);
+    const cardW = (cssW - padX * 2 - gap * 2) / 3;
+    const cardY = 18;
+    const cardH = cssH - 34;
+
+    hitZones = [];
+
+    simPools.forEach((p, idx) => {
+      const s = scored[idx];
+      const isWin = idx === bestIdx;
+      const x = padX + idx * (cardW + gap);
+      const y = cardY;
+
+      roundRectPath(ctx, x, y, cardW, cardH, 14);
+      ctx.fillStyle = isWin ? 'rgba(16, 185, 129, 0.08)' : (s.cool ? 'rgba(244, 63, 94, 0.07)' : 'rgba(15, 23, 42, 0.72)');
+      ctx.fill();
+      ctx.lineWidth = isWin ? 2.2 : 1.2;
+      ctx.strokeStyle = isWin ? '#10b981' : (s.cool ? '#f43f5e' : 'rgba(71, 85, 105, 0.65)');
+      ctx.stroke();
+
+      if (p.client === 'agy' && toggles.agy) {
+        ctx.save();
+        roundRectPath(ctx, x - 3, y - 3, cardW + 6, cardH + 6, 16);
+        ctx.strokeStyle = hoveredPart === 'agy' ? 'rgba(167, 139, 250, 0.95)' : 'rgba(167, 139, 250, 0.42)';
+        ctx.lineWidth = hoveredPart === 'agy' ? 3 : 1.6;
+        ctx.setLineDash([6, 5]);
+        ctx.lineDashOffset = -wavePhase * 12;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.font = '700 14px -apple-system, BlinkMacSystemFont, sans-serif';
+      ctx.fillText(t.poolNames[p.id], x + 14, y + 25);
+
+      const badgeTxt = s.cool ? t.badgeCool : (isWin ? t.badgeWin : (p.client === 'agy' && toggles.agy ? t.badgeShield : t.badgeStandby));
+      const badgeCol = s.cool ? '#fb7185' : (isWin ? '#34d399' : (p.client === 'agy' && toggles.agy ? '#c4b5fd' : '#94a3b8'));
+      ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+      const bw = ctx.measureText(badgeTxt).width + 14;
+      roundRectPath(ctx, x + cardW - bw - 12, y + 10, bw, 22, 11);
+      ctx.fillStyle = s.cool ? 'rgba(244,63,94,0.18)' : (isWin ? 'rgba(16,185,129,0.2)' : 'rgba(30,41,59,0.9)');
+      ctx.fill();
+      ctx.fillStyle = badgeCol;
+      ctx.fillText(badgeTxt, x + cardW - bw - 5, y + 25);
+
+      const tankTop = y + 48;
+      const tankH = 152;
+      const tankW = Math.min(72, (cardW - 128) / 2);
+      const t1x = x + 16;
+      const t2x = t1x + tankW + 14;
+
+      const drawTank = (tx, pct, label, isShortened) => {
+        roundRectPath(ctx, tx, tankTop, tankW, tankH, 9);
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.72)';
+        ctx.fill();
+        ctx.strokeStyle = hoveredPart === 'min' ? 'rgba(56,189,248,0.8)' : 'rgba(71, 85, 105, 0.7)';
+        ctx.lineWidth = hoveredPart === 'min' ? 1.8 : 1.2;
+        ctx.stroke();
+
+        const fillH = Math.max(0, Math.min(100, pct)) / 100 * tankH;
+        const surfY = tankTop + tankH - fillH;
+        ctx.save();
+        roundRectPath(ctx, tx + 1, tankTop + 1, tankW - 2, tankH - 2, 8);
+        ctx.clip();
+
+        ctx.beginPath();
+        ctx.moveTo(tx, tankTop + tankH);
+        for (let px = 0; px <= tankW; px += 6) {
+          const amp = isWin && simRunning ? 2.8 : 1.3;
+          const wy = surfY + Math.sin(wavePhase * 3 + px * 0.14 + idx) * amp;
+          ctx.lineTo(tx + px, wy);
+        }
+        ctx.lineTo(tx + tankW, tankTop + tankH);
+        ctx.closePath();
+        ctx.fillStyle = pct <= FLOOR ? 'rgba(244, 63, 94, 0.75)' : p.color;
+        ctx.globalAlpha = 0.78;
+        ctx.fill();
+
+        if (toggles.min && isShortened && pct > s.eff) {
+          const cutY = tankTop + tankH - (s.eff / 100) * tankH;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.68)';
+          ctx.globalAlpha = 1;
+          ctx.fillRect(tx, surfY - 4, tankW, Math.max(0, cutY - surfY + 4));
+        }
+        ctx.restore();
+
+        const floorY = tankTop + tankH - (FLOOR / 100) * tankH;
+        ctx.strokeStyle = 'rgba(244, 63, 94, 0.85)';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath(); ctx.moveTo(tx + 2, floorY); ctx.lineTo(tx + tankW - 2, floorY); ctx.stroke();
+        ctx.setLineDash([]);
+
+        roundRectPath(ctx, tx + tankW / 2 - 14, Math.max(tankTop + 2, Math.min(tankTop + tankH - 8, surfY - 3)), 28, 6, 3);
+        ctx.fillStyle = '#f8fafc';
+        ctx.fill();
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = '700 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${Math.round(pct)}%`, tx + tankW / 2, tankTop + tankH - 12);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '700 11px -apple-system, sans-serif';
+        ctx.fillText(label, tx + tankW / 2, tankTop - 6);
+        ctx.textAlign = 'left';
+      };
+
+      drawTank(t1x, p.r5, t.tank5h, p.r5 > p.r7);
+      drawTank(t2x, p.r7, t.tank7d, p.r7 > p.r5);
+
+      if (toggles.min && !s.cool) {
+        const effY = tankTop + tankH - (s.eff / 100) * tankH;
+        ctx.save();
+        ctx.strokeStyle = hoveredPart === 'min' ? '#fbbf24' : '#38bdf8';
+        ctx.lineWidth = hoveredPart === 'min' ? 2.6 : 1.8;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(t1x - 4, effY);
+        ctx.lineTo(t2x + tankW + 4, effY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const infoX = t2x + tankW + 14;
+      const infoW = Math.max(76, x + cardW - infoX - 12);
+      const barH = 112;
+      const barY = tankTop + 14;
+      const barW = 24;
+      const barX = infoX + infoW / 2 - barW / 2;
+
+      roundRectPath(ctx, barX, barY, barW, barH, 6);
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.85)';
+      ctx.fill();
+
+      if (!s.cool) {
+        const fillRatio = Math.min(1, s.score / maxScore);
+        const fh = Math.max(8, fillRatio * barH);
+        roundRectPath(ctx, barX, barY + barH - fh, barW, fh, 6);
+        ctx.fillStyle = isWin ? '#10b981' : p.color;
+        ctx.fill();
+
+        const speed = toggles.div ? Math.min(3.5, 1.8 / Math.max(p.h5, 0.25)) : 0.4;
+        for (let k = 0; k < 3; k++) {
+          const prog = ((wavePhase * speed + k * 0.33) % 1);
+          const py = barY + barH - prog * fh;
+          ctx.beginPath();
+          ctx.arc(barX + barW / 2, py, 2.5, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(255,255,255,0.8)';
+          ctx.fill();
+        }
+      }
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = s.cool ? '#fb7185' : (isWin ? '#34d399' : '#f8fafc');
+      ctx.font = '800 18px ui-monospace, monospace';
+      ctx.fillText(s.cool ? 'OUT' : s.score.toFixed(2), infoX + infoW / 2, tankTop + 146);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = '600 10.5px -apple-system, sans-serif';
+      ctx.fillText(t.finalScore, infoX + infoW / 2, tankTop + 8);
+      ctx.textAlign = 'left';
+
+      const trX = x + 16;
+      const trW = cardW - 32;
+      const trY = tankTop + tankH + 42;
+
+      ctx.fillStyle = hoveredPart === 'div' ? '#38bdf8' : '#cbd5e1';
+      ctx.font = '700 12px -apple-system, sans-serif';
+      ctx.fillText(t.resetLabel(p.h5), trX, trY - 12);
+
+      roundRectPath(ctx, trX, trY, trW, 10, 5);
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.95)';
+      ctx.fill();
+
+      const brakeX = trX + (0.25 / 5.0) * trW;
+      roundRectPath(ctx, trX, trY, Math.max(8, brakeX - trX), 10, 5);
+      ctx.fillStyle = s.braked ? 'rgba(244, 63, 94, 0.75)' : 'rgba(245, 158, 11, 0.35)';
+      ctx.fill();
+
+      const normH = Math.max(0.05, Math.min(5.0, p.h5)) / 5.0;
+      const knobX = trX + normH * trW;
+      roundRectPath(ctx, trX, trY, Math.max(6, knobX - trX), 10, 5);
+      ctx.fillStyle = s.braked ? '#f43f5e' : (p.h5 <= 1.25 ? '#f59e0b' : '#38bdf8');
+      ctx.fill();
+
+      ctx.strokeStyle = '#fbbf24';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(brakeX, trY - 4); ctx.lineTo(brakeX, trY + 14); ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(knobX, trY + 5, 8.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.strokeStyle = s.braked ? '#f43f5e' : '#0284c7';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      ctx.font = '600 11.5px ui-monospace, monospace';
+      if (s.braked) {
+        ctx.fillStyle = '#fda4af';
+        ctx.fillText(t.brakeExpr(s.expr), trX, trY + 32);
+      } else {
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillText(s.expr, trX, trY + 32);
+      }
+
+      if (isWin && simRunning) {
+        ctx.save();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 6]);
+        ctx.lineDashOffset = -wavePhase * 42;
+        ctx.beginPath();
+        ctx.moveTo(x + cardW / 2, 2);
+        ctx.lineTo(x + cardW / 2, y);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      hitZones.push({
+        idx, cx: x + cardW / 2, top: y,
+        r5: { x: t1x - 4, y: tankTop - 6, w: tankW + 8, h: tankH + 12, top: tankTop, hRaw: tankH },
+        r7: { x: t2x - 4, y: tankTop - 6, w: tankW + 8, h: tankH + 12, top: tankTop, hRaw: tankH },
+        h5: { x: trX - 8, y: trY - 14, w: trW + 16, h: 36, left: trX, wRaw: trW },
+      });
+    });
+
+    floaters.forEach(f => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, f.life));
+      ctx.font = '800 13px -apple-system, sans-serif';
+      const tw = ctx.measureText(f.text).width + 18;
+      roundRectPath(ctx, f.x - tw / 2, f.y - 14, tw, 24, 12);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.94)';
+      ctx.fill();
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.fillStyle = f.color;
+      ctx.textAlign = 'center';
+      ctx.fillText(f.text, f.x, f.y + 3);
+      ctx.restore();
+    });
+  }
+
+  function pointerCoords(e) {
+    const rect = canvas.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function hitTest(pt) {
+    for (const z of hitZones) {
+      if (pt.x >= z.r5.x && pt.x <= z.r5.x + z.r5.w && pt.y >= z.r5.y && pt.y <= z.r5.y + z.r5.h) return { idx: z.idx, kind: 'r5', zone: z.r5 };
+      if (pt.x >= z.r7.x && pt.x <= z.r7.x + z.r7.w && pt.y >= z.r7.y && pt.y <= z.r7.y + z.r7.h) return { idx: z.idx, kind: 'r7', zone: z.r7 };
+      if (pt.x >= z.h5.x && pt.x <= z.h5.x + z.h5.w && pt.y >= z.h5.y && pt.y <= z.h5.y + z.h5.h) return { idx: z.idx, kind: 'h5', zone: z.h5 };
+    }
+    return null;
+  }
+
+  function applyDrag(pt) {
+    if (!dragTarget) return;
+    const p = simPools[dragTarget.idx];
+    const rp = refPools[dragTarget.idx];
+    if (dragTarget.kind === 'r5' || dragTarget.kind === 'r7') {
+      const z = dragTarget.zone;
+      const pct = Math.round(Math.max(0, Math.min(100, ((z.top + z.hRaw - pt.y) / z.hRaw) * 100)));
+      p[dragTarget.kind] = pct;
+      if (simTime === 0) rp[dragTarget.kind] = pct;
+    } else if (dragTarget.kind === 'h5') {
+      const z = dragTarget.zone;
+      const hrs = Math.round(Math.max(0.05, Math.min(5.0, ((pt.x - z.left) / z.wRaw) * 5.0)) * 20) / 20;
+      p.h5 = hrs;
+      if (simTime === 0) rp.h5 = hrs;
+    }
+    simAlarmKey = null;
+    updateFormulaUI();
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    const pt = pointerCoords(e);
+    const hit = hitTest(pt);
+    if (!hit) return;
+    dragTarget = hit;
+    simRunning = false;
+    updatePlayBtn();
+    canvas.setPointerCapture(e.pointerId);
+    applyDrag(pt);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    const pt = pointerCoords(e);
+    if (dragTarget) { applyDrag(pt); return; }
+    const hit = hitTest(pt);
+    canvas.style.cursor = hit ? (hit.kind === 'h5' ? 'ew-resize' : 'ns-resize') : 'default';
+  });
+  const endDrag = () => { dragTarget = null; };
+  canvas.addEventListener('pointerup', endDrag);
+  canvas.addEventListener('pointercancel', endDrag);
+
+  let lastTs = 0;
+  function animLoop(ts) {
+    const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+    lastTs = ts;
+    wavePhase += dt;
+    if (simRunning) stepSimulation(dt * 0.72);
+    floaters.forEach(f => { f.y -= dt * 20; f.life -= dt * 0.55; });
+    floaters = floaters.filter(f => f.life > 0);
+    if (curSlide === 1 || document.body.classList.contains('scroll-mode')) drawFormulaCanvas();
+    requestAnimationFrame(animLoop);
+  }
+
+  /* ==================== SLIDE 2: FLOWING SVG PIPELINE ==================== */
+  const PIPE_META = {
+    normal:   { btn: 'scNormal',   cls: 'ok',   edges: ['e_in_pool', 'e_in_quota', 'e_f1_f2', 'e_f2_score', 'e_score_life', 'e_life_ok'],  lit: { nd_exit0: 'lit-ok', nd_score: 'lit-ok' } },
+    cool:     { btn: 'scCool',     cls: 'ok',   edges: ['e_in_pool', 'e_in_quota', 'e_f1_f2', 'e_f2_score', 'e_score_life', 'e_life_ok'],  lit: { nd_cool: 'lit-warn', nd_exit0: 'lit-ok' } },
+    fallback: { btn: 'scFallback', cls: 'warn', edges: ['e_in_pool', 'e_in_quota', 'e_f1_f2', 'e_f2_score', 'e_score_life', 'e_life_ok'],  lit: { nd_score: 'lit-warn', nd_exit0: 'lit-warn' } },
+    queen:    { btn: 'scQueen',    cls: 'crit', edges: ['e_in_pool', 'e_in_quota', 'e_f1_f2', 'e_f2_score', 'e_score_life', 'e_life_ex3'], lit: { nd_lifeline: 'lit-crit', nd_exit3: 'lit-crit' } },
+    exhaust:  { btn: 'scExhaust',  cls: 'warn', edges: ['e_in_pool', 'e_in_quota', 'e_f1_f2', 'e_f2_score', 'e_score_life', 'e_life_ex4'], lit: { nd_cool: 'lit-crit', nd_exit4: 'lit-warn' } },
+  };
+
+  let curPipeNode = 'score';
+  let curPipeScenario = 'normal';
+
+  function selectPipeNode(nodeKey) {
+    curPipeNode = nodeKey;
+    const d = T().nodeDocs[nodeKey];
+    if (!d) return;
+    document.querySelectorAll('#pipeSvg .node-g').forEach(g => g.classList.toggle('selected', g.dataset.node === nodeKey));
+    const b = document.getElementById('insBadge');
+    b.className = 'badge ' + d.cls;
+    b.textContent = d.badge;
+    document.getElementById('insTitle').textContent = d.title;
+    document.getElementById('insDesc').textContent = d.desc;
+    document.getElementById('insCode').textContent = d.code;
+    document.getElementById('insWhy').textContent = d.why;
+  }
+
+  function applyPipeScenario(key) {
+    curPipeScenario = key;
+    const m = PIPE_META[key];
+    const copy = T().pipeScenarios[key];
+    Object.values(PIPE_META).forEach(s => document.getElementById(s.btn).classList.remove('active'));
+    document.getElementById(m.btn).classList.add('active');
+
+    const banner = document.getElementById('pipeBanner');
+    banner.className = 'verdict-strip ' + m.cls;
+    document.getElementById('pipeBannerMain').textContent = copy.main;
+    document.getElementById('pipeBannerRight').textContent = copy.right;
+
+    document.querySelectorAll('#pipeSvg .edge').forEach(e => e.classList.remove('active'));
+    m.edges.forEach(id => document.getElementById(id).classList.add('active'));
+
+    document.querySelectorAll('#pipeSvg .node-g').forEach(g => {
+      g.classList.remove('lit-ok', 'lit-warn', 'lit-crit');
+      if (m.lit[g.id]) g.classList.add(m.lit[g.id]);
+    });
+
+    const maxR = Math.max(10, ...copy.ranks.map(r => r.score));
+    document.getElementById('pipeRankMini').innerHTML = copy.ranks.map(r => `
+      <div class="rank-row">
+        <span style="font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${r.name}</span>
+        <div class="rank-bar-bg"><div class="rank-bar-fill" style="width:${r.score > 0 ? Math.max(6, (r.score / maxR) * 100) : 0}%;background:${r.col};"></div></div>
+        <span class="mono" style="text-align:right;font-size:11.5px;color:${r.score > 0 ? 'var(--text)' : 'var(--red)'};">${r.txt}</span>
+      </div>
+    `).join('');
+  }
+
+  document.querySelectorAll('#pipeSvg .node-g').forEach(g => g.addEventListener('click', () => selectPipeNode(g.dataset.node)));
+  Object.keys(PIPE_META).forEach(k => document.getElementById(PIPE_META[k].btn).addEventListener('click', () => applyPipeScenario(k)));
+
+  /* ==================== SLIDE 3: CROSS-FAMILY GUARD SANDBOX ==================== */
+  let curWorker = 'claude_fable';
+  let curGuard = 'codex_astra';
+
+  function renderGuardSandbox() {
+    const t = T();
+    const channels = t.channels;
+    const w = channels.find(c => c.id === curWorker);
+    const g = channels.find(c => c.id === curGuard);
+    const same = w.family === g.family;
+
+    const wBox = document.getElementById('workerChips');
+    const gBox = document.getElementById('guardChips');
+    wBox.innerHTML = channels.map(c => `
+      <button class="chip ${c.id === curWorker ? 'sel' : ''}" data-w="${c.id}">
+        <span class="fam-dot" style="background:${c.color};"></span>${c.label}
+      </button>
+    `).join('');
+    gBox.innerHTML = channels.map(c => {
+      const isConflict = c.family === w.family;
+      const cls = c.id === curGuard ? (same ? 'blocked-chip' : 'sel') : '';
+      return `
+        <button class="chip ${cls}" data-g="${c.id}">
+          <span class="fam-dot" style="background:${c.color};"></span>${c.label}${isConflict ? ' 🚫' : ''}
+        </button>
+      `;
+    }).join('');
+
+    wBox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { curWorker = b.dataset.w; renderGuardSandbox(); }));
+    gBox.querySelectorAll('button').forEach(b => b.addEventListener('click', () => { curGuard = b.dataset.g; renderGuardSandbox(); }));
+
+    document.getElementById('gWorkerTxt').textContent = `${w.family} (${w.client})`;
+    document.getElementById('gGuardTxt').textContent = `${g.family} (${g.client})`;
+    const edge = document.getElementById('gFlowEdge');
+    const pill = document.getElementById('gMidPill');
+    const mid = document.getElementById('gMidTxt');
+    const vBox = document.getElementById('guardVerdict');
+    const vTxt = document.getElementById('guardVerdictTxt');
+
+    if (same) {
+      edge.setAttribute('class', 'edge active crit');
+      pill.setAttribute('stroke', 'var(--red)');
+      mid.setAttribute('fill', 'var(--red)');
+      mid.textContent = t.gMidBad;
+      vBox.className = 'verdict-strip crit';
+      vTxt.textContent = w.client !== g.client ? t.gBlockCross(w.client, g.client, w.family) : t.gBlockSame(w.family);
+    } else {
+      edge.setAttribute('class', 'edge active ok');
+      pill.setAttribute('stroke', 'var(--green)');
+      mid.setAttribute('fill', 'var(--green)');
+      mid.textContent = t.gMidOk;
+      vBox.className = 'verdict-strip ok';
+      vTxt.textContent = t.gPass(w.family, g.family);
+    }
+  }
+
+  document.getElementById('trapAgyClaude').addEventListener('click', () => { curWorker = 'claude_fable'; curGuard = 'agy_opus'; renderGuardSandbox(); });
+  document.getElementById('trapDevinGem').addEventListener('click', () => { curWorker = 'agy_gemini'; curGuard = 'devin_fusion'; renderGuardSandbox(); });
+  document.getElementById('trapDevinSwe').addEventListener('click', () => { curWorker = 'agy_gemini'; curGuard = 'devin_swe'; renderGuardSandbox(); });
+
+  /* ==================== APPLY LANGUAGE ==================== */
+  function applyLanguage() {
+    const t = T();
+    document.documentElement.lang = lang === 'en' ? 'en' : 'zh-CN';
+    document.title = t.pageTitle;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (t[k] !== undefined) el.textContent = t[k];
+    });
+    document.querySelectorAll('[data-i18n-html]').forEach(el => {
+      const k = el.getAttribute('data-i18n-html');
+      if (t[k] !== undefined) el.innerHTML = t[k];
+    });
+
+    const isScroll = document.body.classList.contains('scroll-mode');
+    btnScroll.textContent = isScroll ? t.scrollOn : t.scrollOff;
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    btnTheme.textContent = isLight ? t.themeToDark : t.themeToLight;
+    document.getElementById('btnLang').textContent = t.langSwitch;
+
+    document.getElementById('btnPlayHive').textContent = hiveTimer ? t.pauseHive : t.playHive;
+    document.getElementById('btnStepHive').textContent = t.stepHive;
+
+    setHiveStep(hiveStep);
+    updatePlayBtn();
+    updateFormulaUI();
+    applyPipeScenario(curPipeScenario);
+    selectPipeNode(curPipeNode);
+    renderGuardSandbox();
+  }
+
+  document.getElementById('btnLang').addEventListener('click', () => {
+    lang = lang === 'en' ? 'zh' : 'en';
+    applyLanguage();
+  });
+
+  /* ==================== INIT ==================== */
+  resizeCanvas();
+  loadPreset('expire');
+  applyLanguage();
+  requestAnimationFrame(animLoop);
+})();
+</script>
+</body>
+</html>

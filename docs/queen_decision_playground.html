@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蜂后决策沙盒 · muse-swarm</title>
+<style>
+:root{
+  color-scheme:dark;
+  --page:#0b0b0b; --surface:#191919; --surface-2:#222222; --ink:#efefef; --ink-2:#9c9c9c;
+  --grid:#303030; --axis:#474747; --ring:rgba(255,255,255,.10);
+  --good:#0aac23; --warn:#fbb315; --serious:#f18a59; --crit:#dc3c3d;
+  --fam-claude:#338ced; --fam-openai:#e76624; --fam-gemini:#00a888; --fam-devin:#d28e05;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--page);color:var(--ink);font:13.5px/1.5 system-ui,-apple-system,"Segoe UI","Microsoft YaHei UI",sans-serif}
+code,pre,output,.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,Menlo,monospace}
+button,select,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:transparent;border:1px solid var(--axis);border-radius:6px;padding:3px 10px}
+button:hover{border-color:var(--ink-2)}
+button.on{background:var(--ink);color:#0b0b0b;border-color:var(--ink)}
+:focus-visible{outline:2px solid #6aabf1;outline-offset:1px}
+select,input[type=number],input[type=text]{background:var(--page);border:1px solid var(--axis);border-radius:6px;padding:3px 6px;min-width:0}
+input[type=range]{accent-color:var(--ink);min-width:0}
+small{color:var(--ink-2);font-weight:400}
+.dim{color:var(--ink-2)}
+
+.app{display:grid;grid-template-columns:392px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);height:100vh}
+header{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;padding:10px 16px;border-bottom:1px solid var(--grid);background:var(--surface)}
+.brand{font-size:15px;font-weight:650;white-space:nowrap}
+.tabs,.presets{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tabs button{padding:5px 14px;font-weight:600}
+.presets{margin-left:auto}
+.presets span{color:var(--ink-2);font-size:12px}
+.controls{overflow:auto;padding:4px 14px 24px;border-right:1px solid var(--grid)}
+.right{display:grid;grid-template-rows:minmax(0,1fr) auto;min-height:0;min-width:0}
+.preview{overflow:auto;padding:16px 20px 24px}
+.prompt{border-top:1px solid var(--grid);background:var(--surface);padding:10px 16px 12px}
+.prompt-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.prompt-bar input{flex:1 1 220px}
+.prompt pre{margin:0;max-height:24vh;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12.5px;line-height:1.6;background:var(--page);border:1px solid var(--grid);border-radius:8px;padding:10px 12px}
+#copy{font-weight:600;background:var(--ink);color:#0b0b0b;border-color:var(--ink);padding:4px 14px}
+
+section{padding:12px 0;border-bottom:1px solid var(--grid)}
+h3{margin:0 0 8px;font-size:12.5px;font-weight:650;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+h3 small{font-size:11.5px}
+.seg{display:inline-flex;flex-wrap:wrap}
+.seg button{border-radius:0;margin-left:-1px;display:flex;flex-direction:column;align-items:center;line-height:1.25}
+.seg button:first-child{border-radius:6px 0 0 6px;margin-left:0}
+.seg button:last-child{border-radius:0 6px 6px 0}
+.seg button small{font-size:10.5px}
+.seg button.on small{color:#444}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border-radius:14px;display:inline-flex;align-items:center;gap:5px;font-size:12.5px}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;flex:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.lbl{color:var(--ink-2);font-size:12px}
+.fld{display:grid;gap:3px;font-size:12px;color:var(--ink-2)}
+.fld select{color:var(--ink);font-size:13px}
+.pool{border:1px solid var(--grid);border-radius:8px;padding:8px 10px;margin-top:8px;background:var(--surface)}
+.pool.off{opacity:.62}
+.pool-h{display:flex;align-items:center;gap:6px}
+.pool-h b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pool-h .tgl{margin-left:auto;flex:none;font-size:11.5px;padding:1px 8px}
+.pool-meta{font-size:11.5px;color:var(--ink-2);margin:1px 0 4px}
+.sl{display:grid;grid-template-columns:30px 1fr 46px 24px;gap:6px;align-items:center;font-size:12px}
+.sl output{text-align:right}
+.sl .nul{padding:0;height:20px;font-size:11px}
+.note{font-size:12px;color:var(--ink-2)}
+details{padding:10px 0;border-bottom:1px solid var(--grid)}
+summary{cursor:pointer;font-size:12.5px;font-weight:650}
+.kv{display:grid;grid-template-columns:1fr 78px;gap:6px 8px;align-items:center;font-size:12px;margin-top:8px}
+.kv code{color:var(--ink-2)}
+.job{border:1px solid var(--grid);border-radius:8px;padding:8px 10px;margin-top:8px;background:var(--surface)}
+.job-h{display:flex;align-items:center;gap:8px}
+.job-h .x{margin-left:auto;padding:0 8px;border-color:transparent;color:var(--ink-2);font-size:16px}
+.job-g{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-top:8px}
+.job-g label{display:grid;gap:2px;font-size:11.5px;color:var(--ink-2)}
+.job-g select,.job-g input{color:var(--ink);font-size:12.5px;width:100%}
+
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.card h4{margin:0 0 8px;font-size:12.5px;font-weight:650;display:flex;gap:10px;align-items:baseline;justify-content:space-between}
+.card h4 small{font-size:11.5px;text-align:right}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:14px}
+.two .card{margin-bottom:14px}
+.badge{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--ring);border-radius:11px;padding:0 8px;font-size:12px;white-space:nowrap;max-width:100%}
+.badge i{font-style:normal;font-weight:700}
+.badge span{overflow:hidden;text-overflow:ellipsis}
+.s-good i{color:var(--good)} .s-warn i{color:var(--warn)} .s-crit i{color:var(--crit)} .s-mute i,.s-info i{color:var(--ink-2)}
+.big{font-size:19px;font-weight:650;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.big i{font-style:normal}
+.verdict{border-left:3px solid var(--axis);padding-left:12px}
+.verdict.s-good{border-color:var(--good)} .verdict.s-warn{border-color:var(--warn)} .verdict.s-crit{border-color:var(--crit)}
+.cli{display:block;margin-top:8px;padding:7px 10px;background:var(--page);border:1px solid var(--grid);border-radius:6px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.cli.cmd{color:var(--ink-2)}
+.meter{display:flex;align-items:center;gap:8px;font-size:12px}
+.meter .trk{position:relative;flex:1;height:6px;background:var(--grid);border-radius:3px;min-width:40px}
+.meter .trk i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--ink-2)}
+.meter.crit .trk i{background:var(--crit)}
+.meter .trk b{position:absolute;top:-3px;bottom:-3px;width:2px;margin-left:-1px;background:var(--ink);opacity:.75}
+.meter .trk em{position:absolute;top:9px;transform:translateX(-50%);font:10px ui-monospace,Consolas,monospace;font-style:normal;color:var(--ink-2)}
+.meter .val{width:40px;text-align:right}
+.qrow{display:grid;grid-template-columns:22px 1fr;gap:8px;align-items:center;margin-top:8px;font-size:12px}
+.qrow.ticks{margin-bottom:14px}
+.scroll{overflow-x:auto}
+.rk{display:grid;grid-template-columns:22px minmax(210px,2fr) minmax(84px,.9fr) minmax(84px,.9fr) 44px minmax(110px,1fr) minmax(200px,1.7fr);gap:12px;align-items:center;padding:9px 2px;border-top:1px solid var(--grid);min-width:800px}
+.rk.head{border-top:0;padding:0 2px 6px;font-size:11.5px;color:var(--ink-2)}
+.rk.out .rk-id,.rk.out .meter,.rk.out .hh{opacity:.55}
+.rk.pick{background:rgba(255,255,255,.045);border-radius:6px;box-shadow:inset 0 0 0 1px var(--axis)}
+.rk-n{text-align:center;font-weight:650}
+.rk-id b{font-weight:600}
+.rk-id div{font-size:11.5px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk-s{display:flex;align-items:center;gap:8px}
+.rk-s .bar{flex:1;height:8px}
+.rk-s .bar i{display:block;height:8px;border-radius:0 4px 4px 0;min-width:2px}
+.rk-s .num{width:42px;text-align:right;font-size:12.5px}
+.rk-st div{font-size:11.5px;color:var(--ink-2);margin-top:2px}
+.hints{margin:0;padding:0;list-style:none}
+.hints li{padding:6px 0;border-top:1px solid var(--grid);display:grid;grid-template-columns:18px 1fr;gap:6px}
+.hints li:first-child{border-top:0;padding-top:0}
+.hints small{display:block}
+.checks{margin:0;padding:0;list-style:none}
+.checks li{display:grid;grid-template-columns:22px 1fr;gap:6px;padding:7px 0;border-top:1px solid var(--grid)}
+.checks li:first-child{border-top:0}
+.checks i{font-style:normal;font-weight:700;text-align:center}
+.checks .d{font-size:12px;color:var(--ink-2)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;min-width:760px}
+th{font-weight:400;color:var(--ink-2);font-size:11.5px;text-align:left;padding:0 8px 6px 10px}
+td{padding:8px 8px 8px 10px;border-top:1px solid var(--grid);vertical-align:top}
+td small{display:block}
+tr.target td:first-child{box-shadow:inset 2px 0 0 var(--ink)}
+.tag{display:inline-block;border:1px solid var(--axis);border-radius:4px;padding:0 5px;font-size:11px;margin:0 4px 2px 0;white-space:nowrap}
+.fam{display:inline-flex;align-items:center;gap:5px}
+.json{margin-top:8px}
+.json summary{font-weight:400;color:var(--ink-2);font-size:12px}
+.json pre{margin:8px 0 0;font-size:11.5px;max-height:260px;overflow:auto;background:var(--page);border:1px solid var(--grid);border-radius:6px;padding:8px 10px}
+.foot{font-size:11.5px;color:var(--ink-2);margin-top:4px}
+#err{display:none;grid-column:1/-1;background:var(--crit);color:#fff;padding:6px 16px;font-size:12.5px}
+@media (max-width:980px){
+  .app{display:block;height:auto}
+  .controls{border-right:0;border-bottom:1px solid var(--grid)}
+  .two{grid-template-columns:1fr}
+  .presets{margin-left:0}
+  .prompt pre{max-height:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand">🐝 蜂后决策沙盒</div>
+    <nav class="tabs" id="tabs"></nav>
+    <div class="presets" id="presets"></div>
+  </header>
+  <div id="err"></div>
+  <aside class="controls" id="controls"></aside>
+  <main class="right">
+    <div class="preview" id="preview"></div>
+    <section class="prompt">
+      <div class="prompt-bar">
+        <b>提示词</b>
+        <div class="seg" id="intents"></div>
+        <input type="text" id="note" data-path="note" placeholder="补充一句（可选）：比如你期望的结果" aria-label="补充说明">
+        <button id="copy" data-act="copy">复制提示词</button>
+      </div>
+      <pre id="prompt"></pre>
+    </section>
+  </main>
+</div>
+
+<script id="core">
+'use strict';
+/* core：从 queen/scripts/route.py、status.py、verdict.py 逐条移植的纯函数（不碰 DOM）。
+   queen/tests/test_playground_parity.py 拿同一批随机场景对拍这一段和真实脚本；改了脚本里的规则，这里要跟着改。 */
+const K_DEFAULT = Object.freeze({QUEEN_THROTTLE_5H: 20, QUEEN_HANDOFF_5H: 12, QUEEN_HANDOFF_7D: 8, AGY_PROTECT: 0.15, UNMETERED_SCORE: 0.5});
+const UNMETERED_CLIENTS = new Set(['devin']);
+const UNMETERED_STATE = 'unmetered-fallback';
+const ROLES = ['worker', 'guard', 'scout'];
+const ACTIVE_STATES = new Set(['running', 'stalled']);
+const FAMILY_HINTS = [
+  ['claude', ['claude', 'fable', 'opus', 'sonnet', 'haiku']],
+  ['gemini', ['gemini']],
+  ['openai', ['gpt', 'codex', 'astra']],
+  ['devin', ['swe-']],
+];
+const CLIENT_FAMILIES = {claude: 'claude', codex: 'openai', gemini: 'gemini', devin: 'devin'};
+const ALL = ['worker', 'guard', 'scout'];
+const POOL_CFGS = {
+  // 本机 ~/.config/swarm-hive/model-pool.json 在 2026-12-02 的样子
+  local: {source: '~/.config/swarm-hive/model-pool.json', floors: {r5h: 5, r7d: 5}, pools: [
+    {id: 'agy_claude', label: 'AGY · Claude Opus 5.5', client: 'agy', family: 'claude', model: 'claude-opus-5-5-high', roles: ALL, enabled: true},
+    {id: 'agy_gemini', label: 'AGY · Gemini 4 Neon', client: 'agy', family: 'gemini', model: 'gemini-4-neon-high', roles: ['guard', 'scout'], enabled: true},
+    {id: 'devin', label: 'Devin', client: 'devin', family: 'devin', model: 'default', roles: ALL, enabled: true},
+    {id: 'claude', label: 'Claude CLI (reserved for other queen)', client: 'claude', family: 'claude', model: 'fable', roles: ALL, enabled: false},
+    {id: 'codex', label: 'Codex CLI (paused)', client: 'codex', family: 'openai', model: 'gpt-6.2-astra', roles: ALL, enabled: false},
+  ]},
+  // route.py 里的 DEFAULT_POOLS
+  builtin: {source: 'builtin', floors: {r5h: 5, r7d: 5}, pools: [
+    {id: 'claude', label: 'Claude', client: 'claude', family: 'claude', model: 'fable', roles: ALL, enabled: true},
+    {id: 'codex', label: 'Codex', client: 'codex', family: 'openai', model: 'gpt-6.2-astra', roles: ALL, enabled: true},
+    {id: 'agy_gemini', label: 'AGY · Gemini', client: 'agy', family: 'gemini', model: 'gemini-4-neon-high', roles: ['guard', 'scout'], enabled: true},
+    {id: 'agy_claude', label: 'AGY · Claude/GPT', client: 'agy', family: 'claude', model: 'claude-opus-5-5-high', roles: ALL, enabled: true},
+    {id: 'devin', label: 'Devin', client: 'devin', family: 'devin', model: 'default', roles: ALL, enabled: false},
+  ]},
+};
+
+// Python 的 f"{float}" 和 round(x, 2)
+function pyFloat(v){ return Number.isInteger(v) ? v.toFixed(1) : String(v); }
+function pctText(v){ return v == null ? 'n/a' : pyFloat(v) + '%'; }
+function pyRound2(x){
+  const e = x * 8; // 只有 奇数/8 才是精确的 .xx5，此时 Python 取偶
+  if (Number.isInteger(e) && Math.abs(e) % 2 === 1){ const f = Math.floor(x * 100); return (f % 2 === 0 ? f : f + 1) / 100; }
+  return Number(x.toFixed(2));
+}
+
+// route.score_pool
+function scorePool(info, floors, K){
+  const r5 = info.r5h ?? null, r7 = info.r7d ?? null, h5 = info.h5 || 5.0;
+  if (r5 === null && r7 === null){
+    if (UNMETERED_CLIENTS.has(info.client)) return {score: K.UNMETERED_SCORE, state: UNMETERED_STATE, calc: '没有额度读数，固定 ' + K.UNMETERED_SCORE};
+    return {score: -1, state: 'unknown-quota', calc: ''};
+  }
+  if ((r5 !== null && r5 <= floors.r5h) || (r7 !== null && r7 <= floors.r7d))
+    return {score: -1, state: `cooldown(5h=${pctText(r5)},7d=${pctText(r7)})`, calc: ''};
+  const hh = Math.max(h5, 0.25);
+  let bp, suffix, calc;
+  if (r5 === null){ bp = r7 / 24.0; suffix = '-7d'; calc = `${r7} ÷ 24`; }
+  else if (r7 === null){ bp = r5 / hh; suffix = '-5h'; calc = `${r5} ÷ ${hh}h`; }
+  else { bp = Math.min(r5, r7) / hh; suffix = ''; calc = `min(${r5}, ${r7}) ÷ ${hh}h`; }
+  let state = 'active';
+  if (info.client === 'agy'){ bp *= K.AGY_PROTECT; state = 'agy-protected'; calc += ` × ${K.AGY_PROTECT}`; }
+  const score = Math.max(pyRound2(bp), 0.01);
+  return {score, state: state + suffix, calc: `${calc} = ${score}`};
+}
+
+// route.queen_health
+function queenHealth(quota, K){
+  const g = quota.agy_gemini || {}, r5 = g.r5h ?? null, r7 = g.r7d ?? null;
+  if ((r5 !== null && r5 <= K.QUEEN_HANDOFF_5H) || (r7 !== null && r7 <= K.QUEEN_HANDOFF_7D))
+    return {status: 'handoff_required', r5h: r5, r7d: r7, action: 'STOP dispatching; commit+push all progress and write queen handoff'};
+  if (r5 !== null && r5 <= K.QUEEN_THROTTLE_5H)
+    return {status: 'throttle', r5h: r5, r7d: r7, action: 'delegate all heavy work to codex/claude/devin; conserve queen turns'};
+  if (r5 === null || r7 === null) return {status: 'unknown', r5h: r5, r7d: r7, action: 'proceed-with-caution'};
+  return {status: 'ok', r5h: r5, r7d: r7, action: 'normal'};
+}
+
+// route.route + route.exit_code
+function route(cfg, quota, opts, K = K_DEFAULT){
+  const role = opts.role, allow = new Set(opts.allowed || []), exF = new Set(opts.exFamily || []), exC = new Set(opts.exClient || []);
+  const qh = queenHealth(quota, K);
+  const ranked = [];
+  for (const meta of cfg.pools){
+    if (allow.size && !allow.has(meta.client) && !allow.has(meta.id)) continue;
+    const info = {...(quota[meta.id] || {}), client: meta.client};
+    let s;
+    if (exF.has(meta.family)) s = {score: -1, state: `excluded-family(${meta.family})`, calc: ''};
+    else if (exC.has(meta.client)) s = {score: -1, state: `excluded-client(${meta.client})`, calc: ''};
+    else if (!meta.roles.includes(role)) s = {score: -1, state: `role-not-allowed(${role})`, calc: ''};
+    else if (!allow.size && !meta.enabled) s = {score: -1, state: 'disabled', calc: ''};
+    else s = scorePool(info, cfg.floors, K);
+    ranked.push({pool: meta.id, label: meta.label, client: meta.client, score: s.score, state: s.state, calc: s.calc,
+      r5h: info.r5h ?? null, r7d: info.r7d ?? null, h5: info.h5 ?? null,
+      model: meta.model, family: meta.family, enabled: meta.enabled, roles: [...meta.roles]});
+  }
+  // _rank_key：能选的在前；计量通道压过无读数兜底；再按分数；并列保持池内顺位
+  const key = it => { const el = it.score > 0; return [el ? 1 : 0, el && it.state !== UNMETERED_STATE ? 1 : 0, it.score]; };
+  const sorted = ranked.map((it, i) => ({it, i, k: key(it)}))
+    .sort((a, b) => (b.k[0] - a.k[0]) || (b.k[1] - a.k[1]) || (b.k[2] - a.k[2]) || (a.i - b.i)).map(x => x.it);
+  const eligible = sorted.filter(r => r.score > 0);
+  let pick = null, stop_reason = null;
+  if (qh.status === 'handoff_required') stop_reason = 'queen_handoff_required';
+  else if (!eligible.length) stop_reason = 'safe_pool_exhausted';
+  else pick = eligible[0];
+  const exit = qh.status === 'handoff_required' ? 3 : (pick ? 0 : 4);
+  return {role, queen_health: qh, pick, stop_reason, pool_config: cfg.source, floors: {...cfg.floors}, ranked: sorted, exit};
+}
+
+// route.resolve_family，多返回一个命中的规则名
+function resolveFamily(client, model, pools){
+  client = (client || '').trim().toLowerCase(); model = (model || '').trim().toLowerCase();
+  for (const p of pools)
+    if ((client === p.client || client === p.id) && model === String(p.model).trim().toLowerCase()) return {family: p.family, rule: 'pool-exact'};
+  for (const [family, hints] of FAMILY_HINTS)
+    if (hints.some(h => model.includes(h))) return {family, rule: 'model-hint'};
+  const byId = pools.find(p => p.id === client);
+  if (byId) return {family: byId.family, rule: 'pool-id'};
+  const fams = new Set(pools.filter(p => p.client === client).map(p => p.family));
+  if (fams.size === 1) return {family: [...fams][0], rule: 'client-single'};
+  return {family: CLIENT_FAMILIES[client] || client || model || 'unknown', rule: 'client-hint'};
+}
+
+/* status.build_jobs 的沙盒版：事件文件和 /proc 能告诉脚本的事实，这里由每个作业的"现场"直接给出。
+   spec = {id, role, client, model, sha, task_key, end: null|状态, alive, idle, verdict}
+   时间线：第 i 个作业在 i*1800s 派发；结束的在 +1500s 收尾；没结束的最后一次输出在 now-idle。 */
+const SLOT = 1800;
+function buildJobs(specs, stall){
+  const now = specs.length * SLOT;
+  return specs.map((s, i) => {
+    const started = i * SLOT;
+    let state, last_output, end_at = null;
+    if (s.end){ state = s.end; last_output = started + 1200; end_at = started + 1500; }
+    else { last_output = now - s.idle; state = !s.alive ? 'gone' : (s.idle > stall ? 'stalled' : 'running'); }
+    return {id: s.id, role: s.role, client: s.client, model: s.model, family: null, repo: 'muse-swarm', sha: s.sha,
+      task_key: s.task_key ?? null, dispatch_seq: i + 1, started, last_output, state,
+      idle_seconds: s.end ? 300 : s.idle, verdict: s.end ? (s.verdict || null) : null, _end_at: end_at};
+  });
+}
+
+// verdict.py
+function shaMatch(a, b){ a = (a || '').toLowerCase(); b = (b || '').toLowerCase(); return a.length >= 7 && b.length >= 7 && (a.startsWith(b) || b.startsWith(a)); }
+function jobVerdict(job){ return job.verdict || 'invalid-evidence'; }
+function lastSeen(job){ return job._end_at ?? job.last_output ?? job.started ?? 0; }
+function jobFamily(job, pools){ const stamped = String(job.family || '').trim().toLowerCase(); return stamped ? {family: stamped, rule: 'stamped'} : resolveFamily(job.client, job.model, pools); }
+function roundWorkers(jobs, sha, taskKey){
+  const workers = jobs.filter(j => j.role === 'worker');
+  if (taskKey != null) return {workers: workers.filter(j => j.task_key === taskKey), boundaryJob: null};
+  const passes = jobs.filter(j => j.role === 'guard' && j.state === 'ok' && !shaMatch(j.sha, sha) && jobVerdict(j) === 'PASS');
+  const boundaryJob = passes.reduce((m, j) => (m === null || lastSeen(j) > lastSeen(m) ? j : m), null);
+  const boundary = boundaryJob ? lastSeen(boundaryJob) : null;
+  return {workers: workers.filter(j => boundary === null || shaMatch(j.sha, sha) || lastSeen(j) > boundary), boundaryJob};
+}
+function checkMergeGate(jobs, sha, opts, pools){
+  const reasons = [], warnings = [];
+  const active = jobs.filter(j => ACTIVE_STATES.has(j.state)).map(j => j.id);
+  if (active.length) reasons.push('active jobs still running/stalled');
+  const guards = jobs.filter(j => j.role === 'guard' && j.state === 'ok' && shaMatch(j.sha, sha));
+  // 最新派发的守卫说了算：(dispatch_seq, started) 最大；完全并列取后出现的
+  let guard = null;
+  guards.forEach(g => { if (!guard || g.dispatch_seq > guard.dispatch_seq || (g.dispatch_seq === guard.dispatch_seq && g.started >= guard.started)) guard = g; });
+  const verdict = guard ? jobVerdict(guard) : null;
+  if (verdict !== 'PASS') reasons.push(`no exact-SHA guard PASS (latest: ${verdict || 'none'})`);
+  const taskKey = opts.taskKey ?? null;
+  const {workers, boundaryJob} = roundWorkers(jobs, sha, taskKey);
+  if (taskKey !== null && !workers.length) reasons.push(`no workers found for task_key '${taskKey}'`);
+  const worker_families = [...new Set(workers.map(j => jobFamily(j, pools).family))].sort();
+  const guard_family = guard ? jobFamily(guard, pools).family : null;
+  const same = guard_family !== null && worker_families.includes(guard_family);
+  if (same && opts.allowSameVendor) warnings.push('same-vendor guard review allowed by flag');
+  else if (same) reasons.push('same-vendor guard review');
+  return {ok: !reasons.length, repo: 'muse-swarm', sha, guard_id: guard ? guard.id : null, verdict, same_vendor: same,
+    guard_family, worker_families, active_jobs: active, reasons, warnings,
+    x: {guardIds: guards.map(g => g.id), workerIds: workers.map(w => w.id), boundaryId: boundaryJob ? boundaryJob.id : null}};
+}
+</script>
+
+<script>
+'use strict';
+window.onerror = (m, s, l) => { const e = document.getElementById('err'); e.style.display = 'block'; e.textContent = `页面脚本出错：${m}（第 ${l} 行）`; };
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const ROLE_LABELS = {worker: '工蜂', guard: '守卫蜂', scout: '侦察蜂'};
+const FAMS = ['claude', 'openai', 'gemini', 'devin'];
+const famDot = f => `<span class="dot" style="background:${FAMS.includes(f) ? `var(--fam-${f})` : 'var(--ink-2)'}"></span>`;
+const fam = f => `<span class="fam">${famDot(f)}${esc(f)}</span>`;
+const SHAS = ['a1b2c3d', 'e4f5a6b'];
+const ENDED = ['ok', 'failed', 'timeout', 'no-start', 'stopped'];
+const SCENES = [['ok', '正常结束 ok'], ['failed', '结束 failed'], ['timeout', '结束 timeout'], ['no-start', '结束 no-start'], ['stopped', '被 stop.py 强停'], ['alive', '没结束 · 进程还在'], ['gone', '没结束 · 进程没了']];
+const VERDICTS = [['PASS', 'PASS'], ['ISSUES', 'ISSUES'], ['BLOCKED', 'BLOCKED'], ['', '没写结论']];
+const TASKS = {
+  core:   {label: '核心架构 / 复杂算法 / 疑难排障', role: 'worker', tip: '重型强池（如 Claude Fable、Codex astra、AGY Opus）。先写清输入、约束和验收条件，再派工。'},
+  review: {label: '跨模型严审 / 边界单测 / 重构找 bug', role: 'guard', tip: '异家族强池（如 Codex astra、AGY Gemini High）。用 --exclude-family 排除实际执行家族。'},
+  light:  {label: '规则微调 / 文档 / 轻量修补', role: 'worker', tip: '中量强模型（如 Sonnet 档）。重型专池留给难题，轻活也守住强模型底线。'},
+  recon:  {label: '代码摸底 / 大仓库全量测试', role: 'scout', tip: '从付费写码工蜂剥离：只读子代理摸底，宿主机脚本跑全量回归，工蜂只跑针对性新单测。'},
+};
+const K_LABELS = {QUEEN_THROTTLE_5H: '蜂后节流线 5h ≤', QUEEN_HANDOFF_5H: '蜂后交接线 5h ≤', QUEEN_HANDOFF_7D: '蜂后交接线 7d ≤', AGY_PROTECT: 'AGY 保护系数 ×'};
+const RULE_TEXT = {'pool-exact': '池内 client+model 精确匹配', 'model-hint': '模型名里的家族关键词', 'pool-id': '池 id', 'client-single': '该客户端在池里只对应一个家族', 'client-hint': '客户端名兜底', stamped: '派发时盖的章'};
+
+/* ── 状态 ── */
+const q = (r5h, r7d, h5) => ({r5h, r7d, h5, n5: false, n7: false});
+function routeDefaults(){
+  return {poolSrc: 'local', enabled: {}, task: 'core', role: 'worker',
+    quota: {agy_claude: q(72, 64, 3.5), agy_gemini: q(80, 70, 2), claude: q(55, 60, 4), codex: q(90, 75, 1.5)},
+    exFamily: [], exClient: [], allowed: [], floors: {r5h: 5, r7d: 5}, K: {...K_DEFAULT}};
+}
+const job = (role, ch, over = {}) => ({role, ch, sha: SHAS[1], scene: 'ok', idle: 60, verdict: 'PASS', task_key: '', ...over});
+function gateDefaults(){
+  return {targetSha: SHAS[1], taskKey: '', allowSameVendor: false, stall: 900,
+    jobs: [job('worker', 'agy_claude'), job('guard', 'agy_gemini')]};
+}
+const PRESETS = {
+  route: {
+    daily: {label: '日常派工', apply(){}},
+    guard: {label: '守卫异家族', apply(r){ r.task = 'review'; r.role = 'guard'; r.exFamily = ['claude']; }},
+    cool:  {label: '撞冷却切池', apply(r){ r.quota.agy_claude.r5h = 4; }},
+    queen: {label: '蜂后触线', apply(r){ r.quota.agy_gemini.r5h = 10; r.quota.agy_gemini.r7d = 45; }},
+    dry:   {label: '全池耗尽', apply(r){ r.quota.agy_claude.r5h = 3; r.enabled.devin = false; }},
+  },
+  gate: {
+    clean: {label: '干净过闸', apply(){}},
+    same:  {label: '换客户端仍同源', apply(g){ g.jobs = [job('worker', 'claude'), job('guard', 'agy_claude')]; }},
+    again: {label: '守卫重派', apply(g){ g.jobs = [job('worker', 'agy_claude'), job('guard', 'agy_gemini'), job('guard', 'codex', {verdict: 'ISSUES'})]; }},
+    round: {label: '二轮隔离', apply(g){ g.jobs = [job('worker', 'x_devin_gemini', {sha: SHAS[0]}), job('guard', 'agy_claude', {sha: SHAS[0]}), job('worker', 'agy_claude'), job('guard', 'agy_gemini')]; }},
+    stuck: {label: '有蜂卡住', apply(g){ g.jobs = [job('worker', 'agy_claude'), job('worker', 'devin', {scene: 'alive', idle: 1200}), job('guard', 'agy_gemini')]; }},
+  },
+};
+const state = {tab: 'route', r: routeDefaults(), g: gateDefaults(), intent: 'test', note: '', preset: {route: 'daily', gate: 'clean'}, ui: {advR: false, advG: false}};
+
+function applyPreset(tab, key){
+  const base = tab === 'route' ? routeDefaults() : gateDefaults();
+  PRESETS[tab][key].apply(base);
+  state[tab === 'route' ? 'r' : 'g'] = base; state.preset[tab] = key;
+}
+const getPath = (o, p) => p.split('.').reduce((a, k) => a?.[k], o);
+function setPath(o, p, v){ const ks = p.split('.'); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = v; }
+function touched(path){ if (path.startsWith('r.')) state.preset.route = null; if (path.startsWith('g.')) state.preset.gate = null; }
+
+/* ── 求值 ── */
+const baseCfg = () => POOL_CFGS[state.r.poolSrc];
+function effCfg(){ const r = state.r, b = baseCfg(); return {source: b.source, floors: {...r.floors}, pools: b.pools.map(p => ({...p, enabled: r.enabled[p.id] ?? p.enabled}))}; }
+function effQuota(){ const o = {}; for (const [id, v] of Object.entries(state.r.quota)) o[id] = {r5h: v.n5 ? null : v.r5h, r7d: v.n7 ? null : v.r7d, h5: v.n5 ? 5.0 : v.h5}; return o; }
+const evalRoute = () => route(effCfg(), effQuota(), {role: state.r.role, allowed: state.r.allowed, exFamily: state.r.exFamily, exClient: state.r.exClient}, state.r.K);
+const shortLabel = l => l.replace(/\s*\(.*\)$/, '');
+function channels(){
+  return [...baseCfg().pools.map(p => ({key: p.id, label: shortLabel(p.label), client: p.client, model: p.model})),
+    {key: 'x_devin_gemini', label: 'Devin 跑 Gemini', client: 'devin', model: 'gemini-4-neon-high'},
+    {key: 'x_claude_sonnet', label: 'Claude CLI · Sonnet', client: 'claude', model: 'claude-sonnet-5-5'}];
+}
+function evalGate(){
+  const g = state.g, chs = channels(), pools = baseCfg().pools;
+  const specs = g.jobs.map((j, i) => {
+    const c = chs.find(x => x.key === j.ch) || chs[0];
+    return {id: 'j' + (i + 1), role: j.role, client: c.client, model: c.model, sha: j.sha, task_key: j.task_key || null,
+      end: ENDED.includes(j.scene) ? j.scene : null, alive: j.scene === 'alive', idle: Math.min(1800, Math.max(0, j.idle || 0)),
+      verdict: j.role === 'guard' ? (j.verdict || null) : null, _label: c.label};
+  });
+  const jobs = buildJobs(specs, g.stall);
+  const res = checkMergeGate(jobs, g.targetSha, {allowSameVendor: g.allowSameVendor, taskKey: g.taskKey || null}, pools);
+  jobs.forEach((j, i) => { j._label = specs[i]._label; j._fam = jobFamily(j, pools); });
+  return {jobs, res};
+}
+
+/* ── 控件 ── */
+const seg = (path, opts) => `<div class="seg">${opts.map(([v, l, sub]) => `<button data-act="set" data-path="${path}" data-v="${v}" class="${String(getPath(state, path)) === String(v) ? 'on' : ''}" aria-pressed="${String(getPath(state, path)) === String(v)}">${l}${sub ? `<small>${sub}</small>` : ''}</button>`).join('')}</div>`;
+const chips = (path, opts) => `<div class="chips">${opts.map(([v, l]) => `<button class="chip ${getPath(state, path).includes(v) ? 'on' : ''}" data-act="chip" data-path="${path}" data-v="${v}" aria-pressed="${getPath(state, path).includes(v)}">${l}</button>`).join('')}</div>`;
+const sel = (path, opts) => `<select data-path="${path}">${opts.map(([v, l]) => `<option value="${v}" ${String(getPath(state, path)) === String(v) ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
+const fmtOut = (path, v) => path.endsWith('.h5') ? v + 'h' : v + '%';
+function slider(path, label, min, max, step, off){
+  const v = getPath(state, path);
+  return `<span class="dim">${label}</span><input type="range" min="${min}" max="${max}" step="${step}" value="${v}" data-path="${path}" data-num ${off ? 'disabled' : ''} aria-label="${label}"><output data-out="${path}">${off ? 'n/a' : fmtOut(path, v)}</output>`;
+}
+function poolCard(p){
+  const r = state.r, v = r.quota[p.id], en = r.enabled[p.id] ?? p.enabled, base = `r.quota.${p.id}`;
+  const body = v ? `
+    <div class="sl">${slider(base + '.r5h', '5h', 0, 100, 1, v.n5)}<button class="nul ${v.n5 ? 'on' : ''}" data-act="flip" data-path="${base}.n5" title="模拟这个窗口没有读数">∅</button></div>
+    <div class="sl">${slider(base + '.r7d', '7d', 0, 100, 1, v.n7)}<button class="nul ${v.n7 ? 'on' : ''}" data-act="flip" data-path="${base}.n7" title="模拟这个窗口没有读数">∅</button></div>
+    <div class="sl">${slider(base + '.h5', '重置', 0.25, 5, 0.25, v.n5)}<span></span></div>`
+    : `<div class="note">没有额度读数，只在计量通道全出局时兜底。</div>`;
+  return `<div class="pool ${en ? '' : 'off'}">
+    <div class="pool-h">${famDot(p.family)}<b title="${esc(p.label)}">${esc(p.label)}</b>
+      <button class="tgl ${en ? 'on' : ''}" data-act="enable" data-v="${p.id}" aria-pressed="${en}">${en ? '启用' : '停用'}</button></div>
+    <div class="pool-meta mono">${p.id} · ${p.roles.map(x => ROLE_LABELS[x]).join('/')}</div>${body}</div>`;
+}
+function ctlRoute(){
+  const r = state.r, cfg = baseCfg();
+  const num = (path, min, max, step) => `<input type="number" data-num data-path="${path}" min="${min}" max="${max}" step="${step}" value="${getPath(state, path)}">`;
+  return `
+  <section><h3>任务与角色 <small>手册 · 按任务选档</small></h3>
+    <label class="fld">这次要派什么活${sel('r.task', Object.entries(TASKS).map(([k, t]) => [k, t.label]))}</label>
+    <div class="row">${seg('r.role', ROLES.map(x => [x, ROLE_LABELS[x], x]))}</div>
+  </section>
+  <section><h3>避开哪些家族 <small>--exclude-family</small></h3>
+    ${chips('r.exFamily', FAMS.map(f => [f, famDot(f) + f]))}
+  </section>
+  <section><h3>额度快照 <small>剩余 %，离 5h 重置还有几小时</small></h3>
+    ${seg('r.poolSrc', [['local', '本机池 · 12-02 快照'], ['builtin', 'route.py 内置默认']])}
+    ${cfg.pools.map(poolCard).join('')}
+  </section>
+  <details data-ui="advR" ${state.ui.advR ? 'open' : ''}><summary>高级：白名单、客户端排除、冷却线、保命线</summary>
+    <div class="row"><span class="lbl">--allowed（会盖过"停用"）</span></div>
+    <div class="row">${chips('r.allowed', cfg.pools.map(p => [p.id, p.id]))}</div>
+    <div class="row"><span class="lbl">--exclude-client</span></div>
+    <div class="row">${chips('r.exClient', [...new Set(cfg.pools.map(p => p.client))].map(c => [c, c]))}</div>
+    <div class="kv">
+      <span>冷却线 5h ≤ <code>floors.r5h</code></span>${num('r.floors.r5h', 0, 100, 1)}
+      <span>冷却线 7d ≤ <code>floors.r7d</code></span>${num('r.floors.r7d', 0, 100, 1)}
+      ${Object.entries(K_LABELS).map(([k, l]) => `<span>${l} <code>${k === 'AGY_PROTECT' ? 'score_pool' : k}</code></span>${num('r.K.' + k, 0, k === 'AGY_PROTECT' ? 1 : 100, k === 'AGY_PROTECT' ? 0.05 : 1)}`).join('')}
+    </div>
+    <p class="note">冷却线在配置文件里，其余四个是 route.py 的常量。改了这里，提示词会带上改动请求。</p>
+  </details>`;
+}
+function jobCard(j, i){
+  const p = `g.jobs.${i}`;
+  return `<div class="job">
+    <div class="job-h"><span class="mono dim">#${i + 1}</span>${seg(p + '.role', [['worker', '工蜂'], ['guard', '守卫蜂']])}
+      <button class="x" data-act="deljob" data-v="${i}" aria-label="删除作业 ${i + 1}" title="删除">×</button></div>
+    <div class="job-g">
+      <label>通道${sel(p + '.ch', channels().map(c => [c.key, c.label]))}</label>
+      <label>提交${sel(p + '.sha', SHAS.map(s => [s, s]))}</label>
+      <label>现场${sel(p + '.scene', SCENES)}</label>
+      ${j.scene === 'alive' ? `<label>已多少秒没输出<input type="number" data-num data-path="${p}.idle" min="0" max="1800" step="30" value="${j.idle}"></label>` : ''}
+      ${j.role === 'guard' ? `<label>守卫结论${sel(p + '.verdict', VERDICTS)}</label>` : ''}
+      <label>task_key${sel(p + '.task_key', [['', '无'], ['T1', 'T1'], ['T2', 'T2']])}</label>
+    </div></div>`;
+}
+function ctlGate(){
+  const g = state.g;
+  return `
+  <section><h3>查哪个提交 <small>verdict.py --sha</small></h3>
+    ${seg('g.targetSha', SHAS.map(s => [s, s]))}
+    <div class="row"><span class="lbl">--task-key</span>${seg('g.taskKey', [['', '不传'], ['T1', 'T1'], ['T2', 'T2']])}</div>
+    <div class="row"><button class="tgl ${g.allowSameVendor ? 'on' : ''}" data-act="flip" data-path="g.allowSameVendor" aria-pressed="${g.allowSameVendor}">${g.allowSameVendor ? '已开' : '未开'}</button><span class="lbl">--allow-same-vendor：同源只警告不拦</span></div>
+  </section>
+  <section><h3>本轮作业 <small>从上到下是派发先后</small></h3>
+    ${g.jobs.map(jobCard).join('')}
+    <div class="row"><button data-act="addjob" data-v="worker">＋ 工蜂</button><button data-act="addjob" data-v="guard">＋ 守卫蜂</button></div>
+  </section>
+  <details data-ui="advG" ${state.ui.advG ? 'open' : ''}><summary>高级：多久没输出算卡住</summary>
+    <div class="kv"><span>卡住阈值（秒）<code>--stall</code></span><input type="number" data-num data-path="g.stall" min="0" max="1800" step="60" value="${g.stall}"></div>
+  </details>`;
+}
+
+/* ── 预览：路由 ── */
+const badge = (cls, icon, text) => `<span class="badge s-${cls}" title="${esc(text)}"><i>${icon}</i><span class="mono">${esc(text)}</span></span>`;
+function meter(v, ticks, critAt, labels){
+  if (v == null) return `<div class="meter"><div class="trk"></div><span class="val mono dim">n/a</span></div>`;
+  const crit = critAt != null && v <= critAt;
+  return `<div class="meter ${crit ? 'crit' : ''}" title="剩余 ${v}%"><div class="trk"><i style="width:${v}%"></i>${ticks.map(t => `<b style="left:${t}%"></b>${labels ? `<em style="left:${t}%">${t}</em>` : ''}`).join('')}</div><span class="val mono">${v}%</span></div>`;
+}
+function stateGloss(r){
+  const s = r.state;
+  if (s.startsWith('cooldown')) return ['crit', '❄', '撞冷却线，出局'];
+  if (s.startsWith('excluded-family')) return ['mute', '⊘', '家族被排除'];
+  if (s.startsWith('excluded-client')) return ['mute', '⊘', '客户端被排除'];
+  if (s.startsWith('role-not-allowed')) return ['mute', '⊘', '这条通道不接这个角色'];
+  if (s === 'disabled') return ['mute', '○', '配置里停用'];
+  if (s === 'unknown-quota') return ['warn', '?', '两个窗口都没读数，不敢用'];
+  if (s === UNMETERED_STATE) return ['mute', '◌', r.calc + '，排在所有计量通道之后'];
+  return [s.startsWith('agy') ? 'info' : 'good', s.startsWith('agy') ? '⛨' : '✓', r.calc];
+}
+function hintsRoute(res){
+  const r = state.r, h = [], p = res.pick;
+  h.push(['·', TASKS[r.task].tip, '按任务选档 · ' + TASKS[r.task].label]);
+  if (res.exit === 3) h.push(['!', '路由要求蜂后触线交接，属于四类硬闸的第 4 类：停派，存档当前提交、验收结果、阻点和恢复条件；原 issue 打 needs-boss（如已装配套 musehive，可调用 boss_todo.py 挂待办）。', '跨家族复核与四类硬闸']);
+  if (res.exit === 4) h.push(['!', '已无合规强通道，属于四类硬闸的第 4 类：宁停不降智。停派、存档、打 needs-boss（如已装 musehive 可挂 boss_todo）。', '跨家族复核与四类硬闸']);
+  if (res.queen_health.status === 'throttle') h.push(['!', '蜂后进入节流：重活全部外派，省着用蜂后自己的回合。', 'route.py · queen_health']);
+  if (r.role !== 'worker' && !r.exFamily.length) h.push(['!', '守卫蜂、侦察蜂首次选池和每次切池都要传 --exclude-family，以本任务实际参与执行的家族为准，包括中途接手的模型。', '跨家族复核与四类硬闸']);
+  if (p && res.ranked.some(x => x.state.startsWith('cooldown'))) h.push(['·', '有通道撞了冷却线，路由已自动切到池内下一条合规通道。记得在本轮阵容或 PR 记下任务、时间、原通道、新通道和切换原因。', '跨家族复核与四类硬闸']);
+  if (p && p.pool === 'agy_claude') h.push(['·', 'Claude Opus 5.5 (High) 留给硬核心算法和短小的跨家族复核；它和 Claude Fable 同属 claude 家族，换客户端不等于换家族。', 'AGY 原生编排与思考档位']);
+  if (p && p.pool === 'agy_gemini') h.push(['·', '日常写码与复核默认 Gemini 4 Neon (High)：额度走大份的 Gemini 桶。思考档默认 high，XHigh 成本约多 72%，只用于卡死的深度排障。', 'AGY 原生编排与思考档位']);
+  if (p && p.state === UNMETERED_STATE) h.push(['·', '选中的是没有额度读数的兜底通道：只有计量通道全部出局才轮到它。', 'route.py · _rank_key']);
+  return h.slice(0, 4);
+}
+const hintList = h => `<ul class="hints">${h.map(([i, t, src]) => `<li><span class="mono ${i === '!' ? '' : 'dim'}">${i}</span><span>${esc(t)}<small>${esc(src)}</small></span></li>`).join('')}</ul>`;
+function routeCmd(){
+  const r = state.r;
+  return `python3 queen/scripts/route.py --role ${r.role}` + (r.exFamily.length ? ` --exclude-family ${r.exFamily.join(',')}` : '')
+    + (r.exClient.length ? ` --exclude-client ${r.exClient.join(',')}` : '') + (r.allowed.length ? ` --allowed ${r.allowed.join(',')}` : '');
+}
+function routeLine(res){
+  const p = res.pick, qh = res.queen_health;
+  const picked = p ? `${p.pool} model=${p.model} family=${p.family} (score=${pyFloat(p.score)})` : 'NONE';
+  return `role=${res.role} pick=${picked} | queen=${qh.status} (agy_gemini 5h=${pctText(qh.r5h)}, 7d=${pctText(qh.r7d)})`;
+}
+function pvRoute(){
+  const r = state.r, res = evalRoute(), qh = res.queen_health, K = r.K, p = res.pick;
+  const QS = {ok: ['good', '✓', '水位正常'], throttle: ['warn', '!', '节流'], handoff_required: ['crit', '✕', '触保命线，必须交接'], unknown: ['mute', '?', '读数不全，谨慎继续']}[qh.status];
+  const EX = {0: ['good', '✓', '照常派工'], 3: ['crit', '✕', '停派，提交推送，写蜂后交接单'], 4: ['crit', '✕', '安全池耗尽：停派，宁停不降智']}[res.exit];
+  const maxScore = Math.max(1, ...res.ranked.filter(x => x.score > 0).map(x => x.score));
+  let n = 0;
+  const rows = res.ranked.map(x => {
+    const ok = x.score > 0, isPick = p && x.pool === p.pool, [cls, icon, gloss] = stateGloss(x);
+    if (ok) n++;
+    return `<div class="rk ${isPick ? 'pick' : ''} ${ok ? '' : 'out'}">
+      <div class="rk-n">${isPick ? '★' : ok ? n : '<span class="dim">–</span>'}</div>
+      <div class="rk-id"><b>${esc(shortLabel(x.label))}</b><div class="mono">${fam(x.family)} · ${esc(x.model)}</div></div>
+      ${meter(x.r5h, x.r5h == null ? [] : [res.floors.r5h], res.floors.r5h)}
+      ${meter(x.r7d, x.r7d == null ? [] : [res.floors.r7d], res.floors.r7d)}
+      <div class="mono hh">${x.r5h == null ? '<span class="dim">–</span>' : x.h5 + 'h'}</div>
+      <div class="rk-s">${ok ? `<div class="bar" title="score ${x.score}"><i style="width:${Math.max(2, x.score / maxScore * 100)}%;background:${FAMS.includes(x.family) ? `var(--fam-${x.family})` : 'var(--ink-2)'}"></i></div><span class="num mono">${x.score.toFixed(2)}</span>` : '<span class="dim">出局</span>'}</div>
+      <div class="rk-st">${badge(cls, icon, x.state)}<div>${esc(gloss)}</div></div>
+    </div>`;
+  }).join('');
+  return `
+  <div class="two">
+    <div class="card"><h4>结果 <small>route.py 会打印的那一行</small></h4>
+      <div class="verdict s-${EX[0]}"><div class="big"><i class="mono">${EX[1]}</i>${p ? esc(shortLabel(p.label)) : '不选任何通道'}</div>
+        <div>退出码 <b class="mono">${res.exit}</b>：${EX[2]}${res.stop_reason ? ` <span class="mono dim">${res.stop_reason}</span>` : ''}</div></div>
+      <code class="cli">${esc(routeLine(res))}</code>
+      <code class="cli cmd">$ ${esc(routeCmd())}</code>
+    </div>
+    <div class="card"><h4>蜂后水位 <small>只看 agy_gemini，先于选池判定</small></h4>
+      ${badge(QS[0], QS[1], qh.status)} <span>${QS[2]}</span>
+      <div class="qrow ticks"><span class="dim">5h</span>${meter(qh.r5h, [K.QUEEN_HANDOFF_5H, K.QUEEN_THROTTLE_5H], K.QUEEN_HANDOFF_5H, true)}</div>
+      <div class="qrow ticks"><span class="dim">7d</span>${meter(qh.r7d, [K.QUEEN_HANDOFF_7D], K.QUEEN_HANDOFF_7D, true)}</div>
+      <div class="note">5h ≤ ${K.QUEEN_HANDOFF_5H}% 或 7d ≤ ${K.QUEEN_HANDOFF_7D}% 就交接；5h ≤ ${K.QUEEN_THROTTLE_5H}% 节流。脚本给的动作：<span class="mono">${esc(qh.action)}</span></div>
+    </div>
+  </div>
+  <div class="card"><h4>通道排名 <small>分数是"烧额压力"：剩得多、离重置近的先用；AGY 再乘 ${K.AGY_PROTECT} 给蜂后留粮</small></h4>
+    <div class="scroll">
+      <div class="rk head"><div></div><div>通道</div><div>5h 剩余</div><div>7d 剩余</div><div>重置</div><div>分数</div><div>状态与算式</div></div>
+      ${rows || '<div class="note">白名单把所有通道都筛掉了。</div>'}
+    </div>
+    <div class="foot">竖线是冷却线（5h ≤ ${res.floors.r5h}%，7d ≤ ${res.floors.r7d}%）。池配置：<span class="mono">${esc(res.pool_config)}</span></div>
+  </div>
+  <div class="card"><h4>手册对照 <small>queen/references/model-handbook.md</small></h4>${hintList(hintsRoute(res))}</div>`;
+}
+
+/* ── 预览：合并闸 ── */
+const JOB_STATE = {ok: ['good', '✓'], running: ['info', '▶'], stalled: ['warn', '!'], gone: ['mute', '◌'], failed: ['crit', '✕'], timeout: ['crit', '✕'], 'no-start': ['crit', '✕'], stopped: ['mute', '■']};
+const REASON_ZH = r => r.startsWith('active jobs') ? '还有作业在跑或卡住' : r.startsWith('no exact-SHA') ? '目标提交上最新一次守卫没给 PASS' : r.startsWith('no workers') ? '按 task_key 一个工蜂都没找到' : r === 'same-vendor guard review' ? '守卫和工蜂同家族' : r;
+function gateCmd(){
+  const g = state.g;
+  return `python3 queen/scripts/verdict.py --repo muse-swarm --sha ${g.targetSha}` + (g.taskKey ? ` --task-key ${g.taskKey}` : '')
+    + (g.allowSameVendor ? ' --allow-same-vendor' : '') + (g.stall !== 900 ? ` --stall ${g.stall}` : '');
+}
+const gateLine = res => (res.ok ? 'MERGE-OK' : 'MERGE-BLOCKED') + ` muse-swarm@${res.sha.slice(0, 7)}` + [...res.reasons, ...res.warnings].map(x => '; ' + x).join('');
+function hintsGate(jobs, res){
+  const h = [];
+  if (res.same_vendor) h.push(['!', '换客户端仍可能同源，例如 AGY Opus 与 Claude Fable 同属 Claude 家族。该仓库所有出过力的工蜂家族都要避开守卫，不只看最后一个。', '跨家族复核与四类硬闸']);
+  if (res.x.guardIds.length > 1) h.push(['·', '同一 SHA 多次派守卫时，取 dispatch_seq 最大的一次，旧结论作废。', '跨家族复核与四类硬闸']);
+  if (res.x.boundaryId) h.push(['·', '另一个提交上已有守卫 PASS：那之前收工的工蜂算上一轮，已经被交叉复核过，不再计入本轮家族。', 'verdict.py · round_workers']);
+  if (jobs.some(j => j.state === 'stopped')) h.push(['·', 'stopped 是终态，迟到的结束事件不能改写它。被强停的守卫不算数。', '跨家族复核与四类硬闸']);
+  if (jobs.some(j => j.state === 'gone')) h.push(['·', '进程没了又没有结束事件，记为 gone：不挡合并，但也不算正常结束。status.py 用 pid_starttime 识别 PID 复用。', '跨家族复核与四类硬闸']);
+  if (!h.length) h.push(['·', '合并闸的家族判定只有一条规则 route.resolve_family，以 model-pool.json 为准。', '跨家族复核与四类硬闸']);
+  return h.slice(0, 4);
+}
+function pvGate(){
+  const g = state.g, {jobs, res} = evalGate(), x = res.x;
+  const byId = Object.fromEntries(jobs.map(j => [j.id, j]));
+  const num = id => '#' + id.slice(1);
+  const top = res.ok ? (res.warnings.length ? ['warn', '!'] : ['good', '✓']) : ['crit', '✕'];
+  const guard = res.guard_id ? byId[res.guard_id] : null;
+  const checks = [
+    [!res.active_jobs.length, '没有作业还在跑或卡住', res.active_jobs.length ? res.active_jobs.map(id => `${num(id)} ${ROLE_LABELS[byId[id].role]}（${byId[id].state}）`).join('、') + ' 还没收工' : '全部作业都已收工'],
+    [res.verdict === 'PASS', '目标提交上，最新一次守卫给了 PASS', guard ? `取 ${num(guard.id)}（dispatch_seq=${guard.dispatch_seq}${x.guardIds.length > 1 ? `，共派过 ${x.guardIds.length} 次，最新的说了算` : ''}），结论 ${res.verdict}` : `${g.targetSha} 上没有正常结束的守卫`],
+    [!res.same_vendor ? true : (g.allowSameVendor ? 'warn' : false), '守卫家族避开了本轮所有工蜂家族', `守卫 ${res.guard_family || '无'}；本轮工蜂 [${res.worker_families.join(', ') || '无'}]${res.same_vendor && g.allowSameVendor ? '；同源，但 --allow-same-vendor 放行' : ''}`],
+  ];
+  if (g.taskKey) checks.push([x.workerIds.length > 0, `task_key ${g.taskKey} 找得到工蜂`, x.workerIds.length ? x.workerIds.map(num).join('、') : '一个都没有，多半是 key 拼错了']);
+  const rows = jobs.map(j => {
+    const st = JOB_STATE[j.state] || ['mute', '?'], onTarget = shaMatch(j.sha, g.targetSha), tags = [];
+    if (j.id === res.guard_id) tags.push('本次裁决的守卫');
+    else if (x.guardIds.includes(j.id)) tags.push('被更新的派发盖过');
+    else if (j.role === 'guard' && onTarget) tags.push('没正常结束，不算');
+    if (j.id === x.boundaryId) tags.push('上一轮过审线');
+    if (j.role === 'worker') tags.push(x.workerIds.includes(j.id) ? '计入本轮' : (g.taskKey ? 'task_key 不符，不计' : '上一轮已过审，不计'));
+    if (res.active_jobs.includes(j.id)) tags.push('挡住合并');
+    return `<tr class="${onTarget ? 'target' : ''}">
+      <td class="mono">#${j.dispatch_seq}</td><td>${ROLE_LABELS[j.role]}</td>
+      <td>${esc(j._label)}<small class="mono dim">${esc(j.client)} / ${esc(j.model)}</small></td>
+      <td>${fam(j._fam.family)}<small class="dim">${RULE_TEXT[j._fam.rule]}</small></td>
+      <td class="mono">${j.sha}${j.task_key ? `<small class="dim">${j.task_key}</small>` : ''}</td>
+      <td>${badge(st[0], st[1], j.state)}${ENDED.includes(j.state) ? '' : `<small class="dim">${j.idle_seconds}s 没输出</small>`}</td>
+      <td class="mono">${j.role === 'guard' ? (j.state === 'ok' ? jobVerdict(j) : '<span class="dim">–</span>') : ''}</td>
+      <td>${tags.map(t => `<span class="tag">${t}</span>`).join('')}</td></tr>`;
+  }).join('');
+  const {x: _x, ...json} = res;
+  return `
+  <div class="two">
+    <div class="card"><h4>结论 <small>verdict.py 会打印的那一行</small></h4>
+      <div class="verdict s-${top[0]}"><div class="big"><i class="mono">${top[1]}</i><span class="mono">${res.ok ? 'MERGE-OK' : 'MERGE-BLOCKED'}</span></div>
+        <div>${res.ok ? (res.warnings.length ? '放行，但带一条警告' : '三道检查全过，可以合并') : res.reasons.map(REASON_ZH).join('；')}</div></div>
+      <code class="cli">${esc(gateLine(res))}</code>
+      <code class="cli cmd">$ ${esc(gateCmd())}</code>
+      <details class="json"><summary>看 --json 输出</summary><pre>${esc(JSON.stringify(json, null, 2))}</pre></details>
+    </div>
+    <div class="card"><h4>逐道检查 <small>有一道不过就拦</small></h4>
+      <ul class="checks">${checks.map(([ok, t, d]) => `<li class="s-${ok === true ? 'good' : ok === 'warn' ? 'warn' : 'crit'}"><i class="mono">${ok === true ? '✓' : ok === 'warn' ? '!' : '✕'}</i><span>${t}<div class="d">${esc(d)}</div></span></li>`).join('')}</ul>
+    </div>
+  </div>
+  <div class="card"><h4>作业时间线 <small>左侧竖线标出目标提交 ${g.targetSha}；状态由 status.py 的规则推出</small></h4>
+    <div class="scroll"><table><thead><tr><th>派发</th><th>角色</th><th>通道</th><th>家族与判定依据</th><th>提交</th><th>状态</th><th>结论</th><th>在这次查闸里</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="8" class="dim">还没有作业，在左边加一只。</td></tr>'}</tbody></table></div>
+    <div class="foot">没结束的作业：进程没了记 gone；进程还在且超过 ${g.stall}s 没输出记 stalled，否则 running。只有 running 和 stalled 会挡合并。</div>
+  </div>
+  <div class="card"><h4>手册对照 <small>queen/references/model-handbook.md</small></h4>${hintList(hintsGate(jobs, res))}</div>`;
+}
+
+/* ── 提示词 ── */
+const INTENTS = [['test', '锁成单测'], ['explain', '讲清为什么'], ['change', '我要改']];
+function promptRoute(){
+  const r = state.r, res = evalRoute(), cfg = effCfg(), base = baseCfg(), p = res.pick, out = [];
+  let scene = `给${ROLE_LABELS[r.role]}选池（--role ${r.role}）`;
+  if (r.exFamily.length) scene += `，排除 ${r.exFamily.join('、')} 家族`;
+  if (r.exClient.length) scene += `，排除客户端 ${r.exClient.join('、')}`;
+  if (r.allowed.length) scene += `，白名单只放 ${r.allowed.join('、')}（--allowed 会盖过停用）`;
+  const on = cfg.pools.filter(x => x.enabled).map(x => x.id), off = cfg.pools.filter(x => !x.enabled).map(x => x.id);
+  const flipped = cfg.pools.filter(x => x.enabled !== base.pools.find(b => b.id === x.id).enabled).map(x => `${x.id} 改成${x.enabled ? '启用' : '停用'}`);
+  let pool = `池配置取${r.poolSrc === 'local' ? '本机 ~/.config/swarm-hive/model-pool.json 在 2026-12-02 的快照' : ' route.py 内置默认池'}，顺位 ${cfg.pools.map(x => x.id).join(' → ')}，启用 ${on.join('、') || '无'}${off.length ? `，停用 ${off.join('、')}` : ''}`;
+  if (flipped.length) pool += `（我在沙盒里把 ${flipped.join('、')}）`;
+  if (r.floors.r5h !== base.floors.r5h || r.floors.r7d !== base.floors.r7d) pool += `；冷却线改成 5h ≤ ${r.floors.r5h}%、7d ≤ ${r.floors.r7d}%（配置里是 ${base.floors.r5h}% / ${base.floors.r7d}%）`;
+  const quota = cfg.pools.filter(x => r.quota[x.id]).map(x => { const v = r.quota[x.id]; return `${x.id} 5h ${v.n5 ? '无读数' : v.r5h + '%'} / 7d ${v.n7 ? '无读数' : v.r7d + '%'}${v.n5 ? '' : `，${v.h5}h 后重置`}`; }).join('；');
+  const outs = res.ranked.filter(x => x.score <= 0).map(x => `${x.pool}（${x.state}）`);
+  let result = p ? `选中 ${p.pool}（model=${p.model}，family=${p.family}，score=${pyFloat(p.score)}，${p.state}）` : `不选任何通道（stop_reason=${res.stop_reason}）`;
+  result += `；蜂后水位 ${res.queen_health.status}；退出码 ${res.exit}`;
+  if (outs.length) result += `。出局：${outs.join('、')}`;
+  const kd = Object.keys(K_LABELS).filter(k => r.K[k] !== K_DEFAULT[k]).map(k => k === 'AGY_PROTECT' ? `score_pool 里 AGY 的保护系数从 ${K_DEFAULT[k]} 调到 ${r.K[k]}` : `${k} 从 ${K_DEFAULT[k]} 调到 ${r.K[k]}`);
+  out.push('背景：muse-swarm 仓库的 queen/scripts/route.py，按额度给蜂群选通道，同时看蜂后保命线。');
+  out.push(`场景：${scene}。${pool}。`);
+  out.push(`额度快照（剩余）：${quota}。`);
+  out.push(`沙盒按${kd.length ? '改后的' : '现行'}规则推出：${result}。`);
+  if (kd.length) out.push(`我想改规则：把 route.py 的 ${kd.join('、')}。上面的结果已经按新值算。请评估这个改动：改常量，同步 queen/references/model-handbook.md，并列出预期会变的现有测试。`);
+  if (state.intent === 'test') out.push('请在 queen/tests/test_route.py 补一条回归单测锁住这个场景：按上面的池配置和额度快照调用 route.route()，断言 pick、stop_reason、queen_health.status 和 exit_code()。先跑一遍现有测试；真实脚本的结果和沙盒推演不一致时，以脚本为准，并告诉我差在哪一步。');
+  if (state.intent === 'explain') out.push('请对照 route.py 源码，按判定顺序讲清这个结果怎么来的：谁在哪一行出局，分数怎么算，蜂后水位怎么影响最终选择，并指出 queen/references/model-handbook.md 里对应的规则。只解释，不改代码。');
+  if (state.intent === 'change') out.push(`这个结果我不认可${state.note ? '：' + state.note : '（我期望的结果：____）'}。请先判断这是规则问题（改 route.py）还是配置问题（改 model-pool.json），给出最小改动方案和受影响的测试，等我确认后再动手。`);
+  if (state.note && state.intent !== 'change') out.push('补充：' + state.note);
+  return out.join('\n\n');
+}
+function promptGate(){
+  const g = state.g, {jobs, res} = evalGate(), out = [];
+  const lines = jobs.map(j => `${j.dispatch_seq}. ${ROLE_LABELS[j.role]}，${j._label}（client=${j.client}，model=${j.model}，家族 ${j._fam.family}），提交 ${j.sha}，状态 ${j.state}${ENDED.includes(j.state) ? '' : `（已 ${j.idle_seconds}s 没输出）`}${j.role === 'guard' && j.state === 'ok' ? `，结论 ${jobVerdict(j)}` : ''}${j.task_key ? `，task_key=${j.task_key}` : ''}`);
+  let ask = `对提交 ${g.targetSha} 查合并闸`;
+  if (g.taskKey) ask += `，带 --task-key ${g.taskKey}`;
+  if (g.allowSameVendor) ask += '，开了 --allow-same-vendor';
+  if (g.stall !== 900) ask += `，卡住阈值按 ${g.stall}s 算（默认 900）`;
+  const result = res.ok ? `MERGE-OK${res.warnings.length ? '，带警告：' + res.warnings.join('；') : ''}` : `MERGE-BLOCKED，原因：${res.reasons.join('；')}`;
+  out.push('背景：muse-swarm 仓库的合并闸 queen/scripts/verdict.py。作业状态来自 status.py 的 build_jobs，家族判定走 route.resolve_family。');
+  out.push(`场景（按派发先后）：\n${lines.join('\n') || '（没有作业）'}`);
+  out.push(`${ask}。沙盒推出：${result}。守卫家族 ${res.guard_family || '无'}，本轮工蜂家族 [${res.worker_families.join(', ') || '无'}]。`);
+  if (state.intent === 'test') out.push('请在 queen/tests/test_verdict.py 补一条回归单测锁住这个场景：按上面的顺序构造 start、beat、end 事件，调用 verdict.check_merge_gate()，断言 ok、reasons、guard_family 和 worker_families。先跑一遍现有测试；真实脚本的结果和沙盒推演不一致时，以脚本为准，并告诉我差在哪一步。');
+  if (state.intent === 'explain') out.push('请对照 verdict.py 和 status.py 的源码，按判定顺序讲清这个结论：每个作业的状态怎么来的，选了哪一次守卫，哪些工蜂算进本轮，家族是哪条规则判出来的。只解释，不改代码。');
+  if (state.intent === 'change') out.push(`这个结论我不认可${state.note ? '：' + state.note : '（我期望的结论：____）'}。请先说明现行规则为什么这么判，再给出最小改动方案（verdict.py、status.py 或手册）和受影响的测试，等我确认后再动手。`);
+  if (state.note && state.intent !== 'change') out.push('补充：' + state.note);
+  return out.join('\n\n');
+}
+
+/* ── 渲染与事件 ── */
+function renderHeader(){
+  $('#tabs').innerHTML = [['route', '① 路由选池'], ['gate', '② 合并闸']].map(([v, l]) => `<button data-act="tab" data-v="${v}" class="${state.tab === v ? 'on' : ''}" aria-pressed="${state.tab === v}">${l}</button>`).join('');
+  $('#presets').innerHTML = '<span>预设</span>' + Object.entries(PRESETS[state.tab]).map(([k, p]) => `<button data-act="preset" data-v="${k}" class="${state.preset[state.tab] === k ? 'on' : ''}">${p.label}</button>`).join('');
+  $('#intents').innerHTML = INTENTS.map(([v, l]) => `<button data-act="intent" data-v="${v}" class="${state.intent === v ? 'on' : ''}" aria-pressed="${state.intent === v}">${l}</button>`).join('');
+}
+function updateAll(){
+  renderHeader();
+  $('#preview').innerHTML = state.tab === 'route' ? pvRoute() : pvGate();
+  $('#prompt').textContent = state.tab === 'route' ? promptRoute() : promptGate();
+}
+function renderAll(){ $('#controls').innerHTML = state.tab === 'route' ? ctlRoute() : ctlGate(); updateAll(); }
+
+async function copyPrompt(btn){
+  const text = $('#prompt').textContent;
+  try { await navigator.clipboard.writeText(text); }
+  catch { const ta = document.createElement('textarea'); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+  btn.textContent = '已复制 ✓'; setTimeout(() => { btn.textContent = '复制提示词'; }, 1400);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const {act, v, path} = b.dataset;
+  if (act === 'copy') return void copyPrompt(b);
+  if (act === 'tab') state.tab = v;
+  else if (act === 'preset') applyPreset(state.tab, v);
+  else if (act === 'intent') state.intent = v;
+  else if (act === 'set'){
+    setPath(state, path, v); touched(path);
+    if (path === 'r.poolSrc'){ state.r.enabled = {}; state.r.floors = {...baseCfg().floors}; state.r.allowed = []; state.r.exClient = []; }
+  }
+  else if (act === 'chip'){ const a = getPath(state, path), i = a.indexOf(v); i < 0 ? a.push(v) : a.splice(i, 1); touched(path); }
+  else if (act === 'flip'){ setPath(state, path, !getPath(state, path)); touched(path); }
+  else if (act === 'enable'){ const cur = state.r.enabled[v] ?? baseCfg().pools.find(p => p.id === v).enabled; state.r.enabled[v] = !cur; touched('r.'); }
+  else if (act === 'addjob'){ state.g.jobs.push(job(v, v === 'guard' ? 'agy_gemini' : 'agy_claude', {sha: state.g.targetSha})); touched('g.'); }
+  else if (act === 'deljob'){ state.g.jobs.splice(+v, 1); touched('g.'); }
+  renderAll();
+});
+document.addEventListener('input', e => {
+  const el = e.target, path = el.dataset.path;
+  if (!path || el.tagName === 'SELECT') return;
+  let v = el.value;
+  if ('num' in el.dataset){ v = parseFloat(v); if (!Number.isFinite(v)) return; }
+  setPath(state, path, v); touched(path);
+  const out = document.querySelector(`[data-out="${path}"]`); if (out) out.textContent = fmtOut(path, v);
+  updateAll();
+});
+document.addEventListener('change', e => {
+  const el = e.target, path = el.dataset.path;
+  if (!path || el.tagName !== 'SELECT') return;
+  setPath(state, path, el.value); touched(path);
+  if (path === 'r.task') state.r.role = TASKS[el.value].role;
+  renderAll();
+});
+document.addEventListener('toggle', e => { const k = e.target.dataset && e.target.dataset.ui; if (k) state.ui[k] = e.target.open; }, true);
+
+// 支持 #gate/round 这样的地址直接打开某个预设
+(function init(){
+  const [tab, key] = location.hash.slice(1).split('/');
+  if (PRESETS[tab]){ state.tab = tab; if (PRESETS[tab][key]) applyPreset(tab, key); }
+  renderAll();
+})();
+</script>
+</body>
+</html>
