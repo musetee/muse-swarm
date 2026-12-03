@@ -14,14 +14,14 @@
 </p>
 
 <p align="center">
-  <a href="https://musetee.org/muse-swarm/"><img src="https://img.shields.io/badge/%F0%9F%90%9D_LIVE_PLAYGROUND-Interactive_Quota_%26_Swarm_Toy-e05d44?style=for-the-badge" alt="Live Playground: Interactive Quota & Swarm Toy"></a>
-  <a href="https://musetee.org/muse-swarm/queen_decision_playground.html"><img src="https://img.shields.io/badge/%F0%9F%8E%9B%EF%B8%8F_DECISION_SANDBOX-Test_Router_%26_Merge_Gate-14b8a6?style=for-the-badge" alt="Queen Decision Sandbox"></a>
+  <a href="https://swarm.musetee.org/"><img src="https://img.shields.io/badge/%F0%9F%90%9D_LIVE_PLAYGROUND-Interactive_Quota_%26_Swarm_Toy-e05d44?style=for-the-badge" alt="Live Playground: Interactive Quota & Swarm Toy"></a>
+  <a href="https://swarm.musetee.org/queen_decision_playground.html"><img src="https://img.shields.io/badge/%F0%9F%8E%9B%EF%B8%8F_DECISION_SANDBOX-Test_Router_%26_Merge_Gate-14b8a6?style=for-the-badge" alt="Queen Decision Sandbox"></a>
   <a href="https://github.com/musetee/musehive"><img src="https://img.shields.io/badge/%F0%9F%8D%AF_COMPANION_UI-musehive_Live_Console-3b82f6?style=for-the-badge" alt="Companion UI: musehive"></a>
 </p>
 
 <p align="center">
-  <a href="https://musetee.org/muse-swarm/"><b>▶ 在线体验原理沙盒</b></a> ·
-  <a href="https://musetee.org/muse-swarm/queen_decision_playground.html"><b>🎛️ 路由与合并闸模拟器</b></a> ·
+  <a href="https://swarm.musetee.org/"><b>▶ 在线体验原理沙盒</b></a> ·
+  <a href="https://swarm.musetee.org/queen_decision_playground.html"><b>🎛️ 路由与合并闸模拟器</b></a> ·
   <a href="#quick-start">快速上手</a> ·
   <a href="#scripts">核心脚本</a> ·
   <a href="docs/status-v1.md">状态契约 v1</a> ·
@@ -36,9 +36,9 @@
 
 ## Interactive Playgrounds（点击即玩，零安装）
 
-- **🐝 蜂群选池数学原理互动玩具**：[**▶ 打开在线交互页 (`musetee.org/muse-swarm`)**](https://musetee.org/muse-swarm/) · [本地源码](docs/muse_swarm_playground.html)
+- **🐝 蜂群选池数学原理互动玩具**：[**▶ 打开在线交互页 (`swarm.musetee.org`)**](https://swarm.musetee.org/) · [本地源码](docs/muse_swarm_playground.html)
   - 16:9 四屏交互演示（中英双语、明暗主题、`← / →` 翻页）：① 10 秒看懂多厂家 AI 蜂群协作；② 拖拽 5h/7d 水位与倒计时、一键做公式消融实验（拆掉 `min(5h,7d)` / `÷ max(h5,0.25)` / `× 0.15` 看 4 小时快进翻车现场）；③ 5 套一键剧本跑通 `EXIT 0 / 3 / 4`；④ 跨家族防同源演练。
-- **🎛️ 蜂后决策与合并闸沙盒**：[**▶ 打开在线模拟器**](https://musetee.org/muse-swarm/queen_decision_playground.html) · [本地源码](docs/queen_decision_playground.html)
+- **🎛️ 蜂后决策与合并闸沙盒**：[**▶ 打开在线模拟器**](https://swarm.musetee.org/queen_decision_playground.html) · [本地源码](docs/queen_decision_playground.html)
   - 自由摆放通道额度、工蜂与守卫蜂，实时预览 `route.py` 与 `verdict.py` 裁定并生成可复制提示词（由 `queen/tests/test_playground_parity.py` 与真实 Python 脚本做随机对拍，保证零漂移）。
 
 ---

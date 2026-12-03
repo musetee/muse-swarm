@@ -1,0 +1,10 @@
+// Cloudflare Workers Static Assets config for muse-swarm interactive playgrounds.
+// Allowlist-only build command:
+//   mkdir -p dist && cp docs/muse_swarm_playground.html dist/index.html && cp docs/muse_swarm_playground.html docs/queen_decision_playground.html dist/
+{
+  "name": "muse-swarm",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist"
+  }
+}

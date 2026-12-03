@@ -14,14 +14,14 @@
 </p>
 
 <p align="center">
-  <a href="https://musetee.org/muse-swarm/"><img src="https://img.shields.io/badge/%F0%9F%90%9D_LIVE_PLAYGROUND-Interactive_Quota_%26_Swarm_Toy-e05d44?style=for-the-badge" alt="Live Playground: Interactive Quota & Swarm Toy"></a>
-  <a href="https://musetee.org/muse-swarm/queen_decision_playground.html"><img src="https://img.shields.io/badge/%F0%9F%8E%9B%EF%B8%8F_DECISION_SANDBOX-Test_Router_%26_Merge_Gate-14b8a6?style=for-the-badge" alt="Queen Decision Sandbox"></a>
+  <a href="https://swarm.musetee.org/"><img src="https://img.shields.io/badge/%F0%9F%90%9D_LIVE_PLAYGROUND-Interactive_Quota_%26_Swarm_Toy-e05d44?style=for-the-badge" alt="Live Playground: Interactive Quota & Swarm Toy"></a>
+  <a href="https://swarm.musetee.org/queen_decision_playground.html"><img src="https://img.shields.io/badge/%F0%9F%8E%9B%EF%B8%8F_DECISION_SANDBOX-Test_Router_%26_Merge_Gate-14b8a6?style=for-the-badge" alt="Queen Decision Sandbox"></a>
   <a href="https://github.com/musetee/musehive"><img src="https://img.shields.io/badge/%F0%9F%8D%AF_COMPANION_UI-musehive_Live_Console-3b82f6?style=for-the-badge" alt="Companion UI: musehive"></a>
 </p>
 
 <p align="center">
-  <a href="https://musetee.org/muse-swarm/"><b>▶ Live Interactive Playground</b></a> ·
-  <a href="https://musetee.org/muse-swarm/queen_decision_playground.html"><b>🎛️ Router &amp; Merge Gate Sandbox</b></a> ·
+  <a href="https://swarm.musetee.org/"><b>▶ Live Interactive Playground</b></a> ·
+  <a href="https://swarm.musetee.org/queen_decision_playground.html"><b>🎛️ Router &amp; Merge Gate Sandbox</b></a> ·
   <a href="#quick-start">Quick Start</a> ·
   <a href="#core-scripts">Core Scripts</a> ·
   <a href="docs/status-v1.md">Status Contract v1</a> ·
@@ -36,9 +36,9 @@
 
 ## Interactive Playgrounds (Click to Play — Zero Install)
 
-- **🐝 Swarm & Quota Math Playground**: [**▶ Launch Live (`musetee.org/muse-swarm`)**](https://musetee.org/muse-swarm/) · [Offline HTML](docs/muse_swarm_playground.html)
+- **🐝 Swarm & Quota Math Playground**: [**▶ Launch Live (`swarm.musetee.org`)**](https://swarm.musetee.org/) · [Offline HTML](docs/muse_swarm_playground.html)
   - 4-screen interactive walkthrough (EN/ZH toggle, dark/light theme, `← / →` navigation): ① 10-second multi-vendor swarm overview; ② drag 5h/7d sliders & ablate any term in the formula (`min(5h,7d)` / `÷ max(h5,0.25)` / `× 0.15`) to watch 4-hour fast-forward failure modes; ③ 5 one-click scenarios exercising `EXIT 0 / 3 / 4`; ④ hidden cross-client same-family trap drill.
-- **🎛️ Queen Decision & Merge-Gate Sandbox**: [**▶ Launch Live Sandbox**](https://musetee.org/muse-swarm/queen_decision_playground.html) · [Offline HTML](docs/queen_decision_playground.html)
+- **🎛️ Queen Decision & Merge-Gate Sandbox**: [**▶ Launch Live Sandbox**](https://swarm.musetee.org/queen_decision_playground.html) · [Offline HTML](docs/queen_decision_playground.html)
   - Configure pool quotas, workers, and guards interactively to preview live `route.py` + `verdict.py` verdicts and generate copy-paste prompts (parity-tested against the real Python scripts on randomized cases via `queen/tests/test_playground_parity.py`).
 
 ---
