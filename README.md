@@ -1,56 +1,111 @@
-# muse-swarm
+<p align="center">
+  <img src="docs/assets/readme-hero.svg" alt="muse-swarm — One goal in. Parallel worktrees out. Quota-pressure routing and cross-family review for Claude, Codex, Gemini & Devin." width="1200">
+</p>
 
-## 交互式原理沙盒（Start Here）
+<h1 align="center">muse-swarm</h1>
 
-- **蜂群选池数学原理互动玩具**：[docs/muse_swarm_playground.html](docs/muse_swarm_playground.html)
-  - 16:9 极简 4 屏分页（默认英文，右上角一键切换中英双语、滚动全览与明暗主题，支持 `← / →` 翻页）：① **10 秒看懂什么是多厂家 AI 蜂群**（老板派单 → 蜂后调度不同厂家 AI 并行干活 → 异家族守卫独立验收，支持分步动画演示）；② **30 秒公式直觉动画**（画布直接拖 5h/7d 水位与重置倒计时，一键拆掉 `min(5h,7d)` / `÷ max(h5,0.25)` / `× 0.15` 任意一块公式，播放 4 小时快进亲眼看浪费与翻车）；③ **流动 SVG 选池流水线**（5 个一键剧本演示 `EXIT 0/3/4` 与源码节点透视）；④ **跨家族防同源演练 & 硬阈值速查表**。
-- **蜂后决策沙盒**：[docs/queen_decision_playground.html](docs/queen_decision_playground.html)
-  - 自己摆场景：拖各通道额度、摆工蜂和守卫蜂，实时看 `route.py` 选谁、`verdict.py` 放不放行，并生成可直接贴给智能体的提示词。
-  - 页面里的规则是脚本的移植，由 `queen/tests/test_playground_parity.py` 拿随机场景和真实脚本对拍；改了路由或合并闸规则而测试变红时，把同样的改动移植进页面的 `<script id="core">`。
+<p align="center">
+  <strong>给蜂后交代一次目标，它按实时 5h/7d 额度动态调度多厂家 AI 在独立 Git worktree 中并行写码，并强制异家族守卫独立验收通过才合并。</strong><br>
+  <em>A zero-bloat, quota-aware multi-vendor AI coding swarm (Claude · Codex · Gemini · Devin) — pure Python 3 stdlib, Git worktrees, and strict cross-family review.</em>
+</p>
 
-## 我为什么设计 muse-swarm
+<p align="center">
+  <a href="https://musetee.org/muse-swarm/"><img src="https://img.shields.io/badge/%F0%9F%90%9D_LIVE_PLAYGROUND-Interactive_Quota_%26_Swarm_Toy-e05d44?style=for-the-badge" alt="Live Playground: Interactive Quota & Swarm Toy"></a>
+  <a href="https://musetee.org/muse-swarm/queen_decision_playground.html"><img src="https://img.shields.io/badge/%F0%9F%8E%9B%EF%B8%8F_DECISION_SANDBOX-Test_Router_%26_Merge_Gate-14b8a6?style=for-the-badge" alt="Queen Decision Sandbox"></a>
+  <a href="https://github.com/musetee/musehive"><img src="https://img.shields.io/badge/%F0%9F%8D%AF_COMPANION_UI-musehive_Live_Console-3b82f6?style=for-the-badge" alt="Companion UI: musehive"></a>
+</p>
 
-我希望把一项科研或开发任务交代一次，几只工蜂就能分头做。交付时，我能看到每块改了什么、谁复核过、结果能不能复现。中途关掉会话，下一位蜂后也能从项目记录接手，省下我重新讲背景、转述进度的时间。
+<p align="center">
+  <a href="https://musetee.org/muse-swarm/"><b>▶ 在线体验原理沙盒</b></a> ·
+  <a href="https://musetee.org/muse-swarm/queen_decision_playground.html"><b>🎛️ 路由与合并闸模拟器</b></a> ·
+  <a href="#quick-start">快速上手</a> ·
+  <a href="#scripts">核心脚本</a> ·
+  <a href="docs/status-v1.md">状态契约 v1</a> ·
+  <a href="docs/benchmarks.md">实测基准</a>
+</p>
 
-**第一性原理决定要解决什么。** 工蜂同时写代码，需要各自的工作目录，Git worktree 已经能提供。两块工作如果要改同一段代码，蜂后仍要把它们合在一起做，或排出先后。复核需要明确的对象和判据，就给新的会话一个提交号和可复跑的验收条件。接手需要知道做到哪一步，就把提交、复核结果和待办留在同一个项目 issue 里。
+| 🧮 额度过期压力路由 | 🛡️ 跨家族防同源合并闸 | ⚡ 零重框架极简脚本 |
+| --- | --- | --- |
+| `route.py` 按实时 5h/7d 余量与重置倒计时自动挑最划算的模型池，守住蜂后保命线（`EXIT 0 / 3 / 4`）。 | `verdict.py` 拦截所有跨客户端隐性同源，要求异家族守卫在目标 `HEAD` 上复跑实测 `PASS` 才放行合并。 | 纯 Python 标准库 + Git worktree + 原生 CLI；装一个软链就能用，卸载只删一条软链。 |
 
-**奥卡姆剃刀决定留下什么。** 每加一个组件，我先问：“拿掉它，哪件事会做不到，或者哪个已知故障会重现？” 并发过高曾让机器卡住，所以蜂后保留一个短脚本，在派工前读取实际负载。启动工蜂已有厂商客户端可用；技能本身只需链接一个目录，卸载时移除这个链接。以后要加功能，也从实际任务遇到的问题出发，选足以解决它的最小改动。
+---
 
-## 安装与使用
+## Interactive Playgrounds（点击即玩，零安装）
 
-`queen/` 是一个可单独使用的蜂后技能。运行环境为 Linux / WSL2、Python 3.11+、Git 和用户选定的智能体客户端（如 Claude Code、Codex、Devin、Antigravity）。使用 GitHub issue 跨会话交接时，还需要能读写目标仓库的 `gh` 授权。
+- **🐝 蜂群选池数学原理互动玩具**：[**▶ 打开在线交互页 (`musetee.org/muse-swarm`)**](https://musetee.org/muse-swarm/) · [本地源码](docs/muse_swarm_playground.html)
+  - 16:9 四屏交互演示（中英双语、明暗主题、`← / →` 翻页）：① 10 秒看懂多厂家 AI 蜂群协作；② 拖拽 5h/7d 水位与倒计时、一键做公式消融实验（拆掉 `min(5h,7d)` / `÷ max(h5,0.25)` / `× 0.15` 看 4 小时快进翻车现场）；③ 5 套一键剧本跑通 `EXIT 0 / 3 / 4`；④ 跨家族防同源演练。
+- **🎛️ 蜂后决策与合并闸沙盒**：[**▶ 打开在线模拟器**](https://musetee.org/muse-swarm/queen_decision_playground.html) · [本地源码](docs/queen_decision_playground.html)
+  - 自由摆放通道额度、工蜂与守卫蜂，实时预览 `route.py` 与 `verdict.py` 裁定并生成可复制提示词（由 `queen/tests/test_playground_parity.py` 与真实 Python 脚本做随机对拍，保证零漂移）。
 
-- **实时额度与可视化面板（可选配套）**：配合只读前端控制台 [`musetee/musehive`](https://github.com/musetee/musehive) 使用时，`route.py` 会自动探测相邻目录的 `musehive/scripts/quota.py`（也可用 `--quota-script`、环境变量 `MUSEHIVE_QUOTA_SCRIPT`，或离线 `--quota-json <file>` 独立运行）。
+---
 
-在仓库根目录，为需要的客户端创建一个链接。下面以 Codex 为例，Claude 可使用 `~/.claude/skills`。同名入口已存在时，先检查它指向哪个技能。
+## Architecture at a Glance
 
-```sh
-mkdir -p ~/.codex/skills
-ln -sT "$PWD/queen" ~/.codex/skills/queen
+```mermaid
+flowchart LR
+    U["User Goal / Issue"] --> Q["Queen (queen/SKILL.md)"]
+    Q --> R["route.py + gate.py\n(5h/7d Quota & Load Gate)"]
+    R --> W1["Worker 1\n(worktree A · Family X)"]
+    R --> W2["Worker 2\n(worktree B · Family Y)"]
+    W1 --> G["Cross-Family Guard\n(--exclude-family X,Y)"]
+    W2 --> G
+    G --> V["verdict.py\n(HEAD SHA + PASS + Cross-Vendor)"]
+    V --> M["Verified Delivery / Merge"]
+    Q -. "events.jsonl" .-> H["musehive\n(Read-Only Live Cockpit)"]
 ```
 
-只在一个 Devin 项目中使用时，在该项目下创建 `.devin/skills/`，把其中的 `queen` 链接到本仓库的 `queen/`。运行 `devin skills show queen` 可检查客户端识别到的技能。卸载同样只移除这个链接。
+---
 
-在新会话说“蜂后，接手这个 issue”，或给出要拆分的任务。卸载时在同一仓库根目录运行：
+<a id="quick-start"></a>
+## Quick Start（2 分钟上手）
 
-```sh
-skill_link="$HOME/.codex/skills/queen"
-if [ -L "$skill_link" ] && [ "$(readlink -f "$skill_link")" = "$(realpath queen)" ]; then
-  unlink "$skill_link"
-fi
-```
+运行环境：Linux / WSL2、Python 3.11+、Git、任意已登录的 AI 编程 CLI（Claude Code / Codex / Devin / Antigravity）。使用 GitHub Issue 跨会话接手时需已登录 `gh`。
 
-## 运行测试
+1. **链接 `queen/` 技能目录到你的客户端**（以 Codex 为例，Claude 为 `~/.claude/skills`，Antigravity 为 `~/.gemini/config/skills`）：
+   ```sh
+   mkdir -p ~/.codex/skills
+   ln -sT "$PWD/queen" ~/.codex/skills/queen
+   ```
+   *(Devin 单项目使用：在项目下建 `.devin/skills/queen` 软链到本仓 `queen/`，用 `devin skills show queen` 验证。)*
 
-零外部 Python 依赖（标准库即可；如本机装有 Node.js 会自动加跑沙盒规则对拍测试）：
+2. **（可选）搭配只读可视化控制台 [`musetee/musehive`](https://github.com/musetee/musehive)**：
+   - 把 `musehive` 克隆到相邻目录时，`route.py` 会自动发现 `musehive/scripts/quota.py` 读取实时额度；
+   - 也可通过 `--quota-script <path>`、环境变量 `MUSEHIVE_QUOTA_SCRIPT`，或离线 `--quota-json <file>` 独立运行。
+
+3. **开始派工**：在新会话里说 `蜂后，接手这个 issue` 或直接交代目标。
+
+4. **一键卸载**（只删软链，零残留）：
+   ```sh
+   skill_link="$HOME/.codex/skills/queen"
+   if [ -L "$skill_link" ] && [ "$(readlink -f "$skill_link")" = "$(realpath queen)" ]; then
+     unlink "$skill_link"
+   fi
+   ```
+
+---
+
+<a id="scripts"></a>
+## Core Scripts
+
+| 脚本 | 职责 |
+| --- | --- |
+| [`queen/scripts/route.py`](queen/scripts/route.py) | 按 5h/7d 额度与安全模型池评分选池，保护蜂后保命线（`0` 命中 / `2` 配置错 / `3` 蜂后交接 / `4` 全池耗尽停损） |
+| [`queen/scripts/gate.py`](queen/scripts/gate.py) / [`wait_gate.py`](queen/scripts/wait_gate.py) | 派工前核查宿主机 CPU/内存负载与并发上限 |
+| [`queen/scripts/run.py`](queen/scripts/run.py) / [`stop.py`](queen/scripts/stop.py) | 启动带超时/首输出看门狗的工蜂进程并记录 `events.jsonl`；安全终止整组子进程 |
+| [`queen/scripts/status.py`](queen/scripts/status.py) | 只读查询全部任务状态（含 PID 复用检测与 `stalled`/`gone` 识别，详见 [status-v1.md](docs/status-v1.md)） |
+| [`queen/scripts/verdict.py`](queen/scripts/verdict.py) | 合并前硬闸：校验无活跃任务、目标 `HEAD` 守卫 `PASS`、守卫与本轮全部工蜂严格异家族 |
+
+---
+
+## Tests & Safety Boundaries
 
 ```sh
 python3 -m unittest discover -s queen/tests -v
 ```
 
-## 安全与合并边界
+- **零外部 Python 依赖**（装有 Node.js 时自动加跑沙盒 JS 规则对拍测试）。
+- **硬安全边界**：不可逆操作、公开/发布、花钱或未经明确授权合并主线一律停下交回用户确认；机构/受控敏感数据严禁上传至未授权第三方云。
 
-- **跨家族复核**：合并前由 `queen/scripts/verdict.py` 校验守卫蜂 `PASS` 且与本轮全部工蜂来自不同模型家族。
-- **人类拍板边界**：涉及不可逆高风险操作、修改可见性/对外发布、花钱或未经明确授权合并主线时停下交回用户确认；机构/受控敏感数据不得外传至未授权第三方云。
+## License
 
-[状态契约 v1](docs/status-v1.md) · [模型与引擎实测对比](docs/benchmarks.md) · [配套只读蜂巢控制台 musehive](https://github.com/musetee/musehive)
+MIT — see [LICENSE](LICENSE).
