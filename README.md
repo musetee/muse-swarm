@@ -110,6 +110,23 @@ python3 -m unittest discover -s queen/tests -v
 - **Zero external Python dependencies** (when Node.js is installed, the suite automatically runs randomized JS-vs-Python playground parity tests).
 - **Human-in-the-loop safety gates**: irreversible or high-risk actions, changing repo visibility / public releases, spending money, or merging without explicit approval always stop for human confirmation; institutional or restricted data must never leave approved boundaries.
 
+---
+
+## FAQ
+
+### Does the Queen have to be Antigravity (AGY)? Can another AI play the Queen?
+
+No — any agent CLI that can run shell scripts (**Antigravity, Claude Code, Codex, Devin**) can be the Queen. The orchestration protocol (`queen/SKILL.md`), Git worktree isolation, cross-family merge gate (`verdict.py`), and GitHub Issue handoff are completely client-agnostic. We currently run Antigravity as our default Queen (which is why `route.py` applies the `0.15` AGY shield and `queen_health()` lifeline check to `agy_gemini` by default); switching the Queen to another client only requires pointing that lifeline check to your chosen pool.
+
+### How is `muse-swarm` different from Antigravity's built-in `/swarm` or Claude Agent Teams?
+
+They are **complementary**, not mutually exclusive — `muse-swarm` sits one lightweight layer above single-vendor swarms:
+
+- **Cross-vendor quota pooling vs. single-vendor bucket**: Native `/swarm` and Claude Agent Teams stay inside one provider's quota (and multi-agent swarms typically burn 4–5× faster). `muse-swarm` pools **all** your existing subscriptions (Claude, Codex, AGY, Devin) and spends soon-to-expire 5h/7d quotas first via `min(5h, 7d) ÷ max(h5, 0.25)`, automatically rerouting whenever a pool hits its 5% cooldown floor.
+- **Strict cross-family verification**: Single-vendor swarms usually review code with the same model family. `verdict.py` uses `resolve_family()` to look through client wrappers (catching hidden same-family pairs such as `Claude CLI` + `AGY Opus`, or `AGY Gemini` + Devin's default Gemini model) so no model ever grades its own homework.
+- **Never downgrade + cross-session handoff**: When the Queen approaches its lifeline (`EXIT 3`) or all safe pools run dry (`EXIT 4`), dispatch halts cleanly instead of silently falling back to a weak model. Progress lives in one GitHub Issue so any fresh session—even on another client—can take over seamlessly.
+- **Complementary by design**: When a task genuinely benefits from tight parallel edits across 2–4 disjoint folders, the Queen can still spin up native `/swarm` on demand.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

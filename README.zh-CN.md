@@ -110,6 +110,23 @@ python3 -m unittest discover -s queen/tests -v
 - **零外部 Python 依赖**（装有 Node.js 时自动加跑沙盒 JS 规则对拍测试）。
 - **硬安全边界**：不可逆操作、公开/发布、花钱或未经明确授权合并主线一律停下交回用户确认；机构/受控敏感数据严禁上传至未授权第三方云。
 
+---
+
+## 常见问题（FAQ）
+
+### 一定要用 Antigravity (AGY) 当蜂后吗？其他 AI 可以吗？
+
+不一定。`muse-swarm` 的核心协议（`queen/SKILL.md`）、Git worktree 隔离、跨家族合并闸（`verdict.py`）和 GitHub Issue 接手机制都是**客户端无关**的——**Antigravity、Claude Code、Codex、Devin** 只要能运行本地脚本，都可以担任蜂后。我们日常主力用 AGY 跑蜂后，因此 `route.py` 默认给 AGY 配了 `×0.15` 保护盾和 `queen_health()` 保命线；换成别的客户端当蜂后时，只需把保命线监控的池 ID 对应改掉即可。
+
+### 这和 Antigravity 原生 `/swarm` 或 Claude 团队模式（Agent Teams）有什么区别？
+
+不是替代关系，而是更上一层的**轻量跨厂商调度**，两者**互补**：
+
+- **跨厂商额度池化 vs 单厂商额度桶**：原生 `/swarm` 和 Claude Agent Teams 都锁在单一厂商自己的额度里（多 Agent 并行消耗约 4–5 倍）；`muse-swarm` 把你已订阅的 Claude、Codex、AGY、Devin 统一池化，按 `min(5h, 7d) ÷ max(h5, 0.25)` 优先吃净快过期的额度，一家撞 5% 冷却线自动无缝切到另一家。
+- **强制跨家族独立验收**：单厂商多 Agent 容易“同家族自己审自己”；`verdict.py` 用 `resolve_family()` 穿透客户端外壳识别底层模型家族（连 `Claude CLI` + `AGY Opus`、`AGY Gemini` + `Devin 默认档` 这类隐性同源都能抓出来拦截），确保写码与验收严格异源。
+- **宁停不降智 + 跨会话/跨厂商接手**：触及蜂后保命线（`EXIT 3`）或全安全池耗尽（`EXIT 4`）立即存档收口，绝不悄悄换弱模型硬跑返工；所有进度记在同一个 GitHub Issue，随时可换另一家客户端开新会话无缝接手。
+- **按需互补**：遇到 2–4 个互不冲突目录需要高频紧密并行时，蜂后照样可以按需拉起 AGY 原生 `/swarm`。
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
