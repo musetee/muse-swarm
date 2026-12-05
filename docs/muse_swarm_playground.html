@@ -69,7 +69,8 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 12px;
+    gap: 10px 12px;
+    flex-wrap: wrap;
     padding: 10px 20px;
     background: color-mix(in srgb, var(--panel) 92%, transparent);
     backdrop-filter: blur(10px);
@@ -123,6 +124,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
+    flex-wrap: wrap;
   }
   .icon-btn {
     border: 1px solid var(--border);
@@ -135,6 +137,10 @@
     cursor: pointer;
     transition: all 0.15s ease;
     white-space: nowrap;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
   .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
   .gh-cta {
@@ -171,6 +177,21 @@
   }
   .btn.gh-hero:hover {
     filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+  .btn.hive-hero {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+    border-color: rgba(56, 189, 248, 0.45);
+    font-weight: 750;
+  }
+  .btn.hive-hero:hover {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--accent);
     transform: translateY(-1px);
   }
   .icon-btn.on {
@@ -791,6 +812,8 @@
     <button class="icon-btn" id="btnScrollMode">Scroll View</button>
     <button class="icon-btn" id="btnTheme">☀️ Light</button>
     <button class="icon-btn" id="btnLang">🌐 中文</button>
+    <a class="icon-btn" href="https://musetee.org/" target="_blank" rel="noopener noreferrer" data-pulse="home-topbar" data-i18n="homeLink" title="musetee.org">🏠 Home</a>
+    <a class="icon-btn" href="https://musetee.org/musehive/demo/" target="_blank" rel="noopener noreferrer" data-pulse="musehive-demo-topbar" data-i18n="hiveDemoTop" title="Open musehive Live Demo">🍯 musehive Demo ↗</a>
     <a class="gh-cta" href="https://github.com/musetee/muse-swarm" target="_blank" rel="noopener noreferrer" data-pulse="github-topbar" title="Open musetee/muse-swarm on GitHub">
       <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
       <span>GitHub ↗</span>
@@ -817,6 +840,7 @@
       <div class="btn-group">
         <button class="btn play" id="btnPlayHive">▶ Play Demo</button>
         <button class="btn" id="btnStepHive">⏭ Next Step</button>
+        <a class="btn hive-hero" href="https://musetee.org/musehive/demo/" target="_blank" rel="noopener noreferrer" data-pulse="musehive-demo-hero" data-i18n="hiveDemoHero">🍯 Live musehive Demo ↗</a>
         <a class="btn gh-hero" href="https://github.com/musetee/muse-swarm" target="_blank" rel="noopener noreferrer" data-pulse="github-hero">
           <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
           <span data-i18n="ghHeroBtn">View on GitHub ↗</span>
@@ -1292,6 +1316,9 @@
       themeToLight: '☀️ Light',
       themeToDark: '🌙 Dark',
       langSwitch: '🌐 中文',
+      homeLink: '🏠 Home',
+      hiveDemoTop: '🍯 musehive Demo ↗',
+      hiveDemoHero: '🍯 Live musehive Demo ↗',
       s0Title: 'In 10 Seconds: What Is the <code class="mono">muse-swarm</code> Multi-Vendor AI Hive?',
       s0Sub: 'Start with the big picture, then play with the math formula next — hit <b>▶ Play Demo</b> or click any bee role',
       s0Hero: 'In one sentence: <b>Give one prompt to the Queen, and she splits the task across a multi-vendor AI swarm (Claude, Codex, Gemini, Devin) picked by live quota</b> — each worker codes in its own Git worktree without collisions, a <b>different AI family</b> independently verifies the commit, and any new Queen can seamlessly resume from the GitHub issue.',
@@ -1488,6 +1515,9 @@
       themeToLight: '☀️ 浅色',
       themeToDark: '🌙 深色',
       langSwitch: '🌐 EN',
+      homeLink: '🏠 主页',
+      hiveDemoTop: '🍯 musehive 演示 ↗',
+      hiveDemoHero: '🍯 musehive 实时演示 ↗',
       s0Title: '10 秒看懂：什么是 <code class="mono">muse-swarm</code> 多厂家 AI 蜂群？',
       s0Sub: '先看全貌，再去下一页亲手玩选池公式——点下方 <b>▶ 演示一轮协作</b> 或点击任意蜂群角色',
       s0Hero: '一句话：<b>你只交代一次需求，蜂后（Queen）就会按各家 AI 的实时额度余量，挑出最划算的 Claude / Codex / Gemini / Devin 组成“蜂群”并行写代码</b>——每只工蜂在独立工作区干活互不踩脚，写完再派<b>另一家异家族 AI</b>独立验收，全绿才交卷，中途断了也能照着 issue 无缝接手。',
