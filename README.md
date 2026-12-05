@@ -26,9 +26,9 @@
   <a href="docs/benchmarks.md">Benchmarks</a>
 </p>
 
-| 🧮 Burn-Pressure Quota Router | 🛡️ Strict Cross-Family Guard | ⚡ Zero-Bloat Architecture |
+| 🔀 Multi-Subscription Pooling & Queen Shield | 🧮 Expiry-Aware Routing (Never Downgrade) | 🛡️ Lean Worktrees & Cross-Family Guard |
 | --- | --- | --- |
-| `route.py` scores live 5h/7d windows against reset countdowns so expiring quota gets spent first while protecting the Queen's lifeline (`EXIT 0 / 3 / 4`). | `verdict.py` blocks same-family self-review across clients and requires a clean `PASS` on the exact `HEAD` commit before merging. | Pure Python 3 standard library + Git worktrees + your existing agent CLIs. Install with one symlink; uninstall by deleting one symlink. |
+| Offload heavy coding across Claude, Codex & Devin instead of burning one 4–5× single-vendor bucket; `route.py` shields the Queen with a `0.15×` weight and hard lifeline (`EXIT 3`). | Scores `min(5h, 7d) ÷ max(h5, 0.25)` so soon-to-expire 5h windows get spent first, reroutes on cooldown, and halts cleanly (`EXIT 4`) rather than silently downgrading. | Replaces chat-board context bloat with isolated Git worktrees, host-side test runs, and `verdict.py` cross-family `PASS` gates on `HEAD` to cut rework. |
 
 ---
 
@@ -118,7 +118,8 @@ No — any agent CLI that can run shell scripts (**Antigravity, Claude Code, Cod
 
 They are **complementary**, not mutually exclusive — `muse-swarm` sits one lightweight layer above single-vendor swarms:
 
-- **Cross-vendor quota pooling vs. single-vendor bucket**: Native `/swarm` and Claude Agent Teams stay inside one provider's quota (and multi-agent swarms typically burn 4–5× faster). `muse-swarm` pools **all** your existing subscriptions (Claude, Codex, AGY, Devin) and spends soon-to-expire 5h/7d quotas first via `min(5h, 7d) ÷ max(h5, 0.25)`, automatically rerouting whenever a pool hits its 5% cooldown floor.
+- **Multi-subscription pooling & Queen shield vs. single-vendor bucket**: Native `/swarm` and Claude Agent Teams burn inside one provider's quota (typically 4–5× faster in parallel). `muse-swarm` pools **all** your existing subscriptions (Claude, Codex, AGY, Devin), applies a `0.15×` shield + lifeline (`EXIT 3`) to protect the Queen's own quota, and spends soon-to-expire 5h/7d windows first via `min(5h, 7d) ÷ max(h5, 0.25)`, automatically rerouting on cooldown (5% by default).
+- **Lean worktrees vs. chat-board context bloat**: Instead of multiple agents snowballing tokens over a shared message board, each worker runs in an isolated Git worktree with scoped files and acceptance commands, while heavy regression suites stay on host scripts—cutting context waste and rework loops.
 - **Strict cross-family verification**: Single-vendor swarms usually review code with the same model family. `verdict.py` uses `resolve_family()` to look through client wrappers (catching hidden same-family pairs such as `Claude CLI` + `AGY Opus`, or `AGY Gemini` + Devin's default Gemini model) so no model ever grades its own homework.
 - **Never downgrade + cross-session handoff**: When the Queen approaches its lifeline (`EXIT 3`) or all safe pools run dry (`EXIT 4`), dispatch halts cleanly instead of silently falling back to a weak model. Progress lives in one GitHub Issue so any fresh session—even on another client—can take over seamlessly.
 - **Complementary by design**: When a task genuinely benefits from tight parallel edits across 2–4 disjoint folders, the Queen can still spin up native `/swarm` on demand.
